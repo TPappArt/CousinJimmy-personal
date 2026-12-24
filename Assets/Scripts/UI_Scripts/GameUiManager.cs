@@ -128,6 +128,8 @@ public class GameUiManager : MonoBehaviour
 
     public void OnGameWonContinueButton()
     {
+        GameManager.Instance.Hud.gameObject.SetActive(false);
+
         if(JobStats.FirstTime && DataManager.Instance.CheckIfThereIsAnyGunToUnlock())
         {
             gameProgressPanelScript.gameObject.SetActive(true);
