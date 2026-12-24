@@ -133,7 +133,7 @@ public static class JobCatalog
             "E -3.6 8.6; E -2.2 9.8; E 3.4 9; G 3.4 7.8",
             "A -3.8 9; C -3.8 7.9; F -2.2 9; A 3 9; C 3 7.9",
             "F -1.6 10.4; M 0 11; F 1.6 10.4; E -4 9; E 4 9" } },
-        new Job { Name = "Don Moretti", Type = JobType.Boss, Patience = 4.2f, Rooms = new[] {
+        new Job { Name = "Don Moretti", Type = JobType.Boss, Patience = 4.8f, Rooms = new[] {
             "E -3.8 9; E -2.4 9.8; K -3.4 10; A 3 9; C 3 7.9",
             "F -4.2 9; E -3 9.2; A 0.8 10.8; E 2.8 9.2; F 4 9",
             "B:5 -2.6 10; E -4.4 9; B:5 2.6 10; E 4.4 9",

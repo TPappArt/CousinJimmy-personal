@@ -141,7 +141,7 @@ public class GameManager : MonoBehaviour
                 Reload();
         }
 
-        if (!canShoot)
+        if (!canShoot || GameOver)
         {
             if(aimArrowActive)
             {

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// Builds the levels that have no prefab, out of the rooms in JobCatalog. They are shaped like
@@ -80,6 +81,10 @@ public static class JobBuilder
         CameraManager.Instance.MainCamera.backgroundColor = sky;
         RenderSettings.fogColor = sky;
 
+        // The first chapter keeps the sky that the game always had.
+        if (dark || index >= JobCatalog.JobsPerChapter)
+            PaintSky(sky);
+
         if (!dark)
             return;
 
@@ -96,6 +101,23 @@ public static class JobBuilder
                 light.color = new Color(0.62f, 0.7f, 1f);
             }
         }
+    }
+
+    // From the colour of the fog at the horizon to a deeper one at the top.
+    private static void PaintSky(Color horizon)
+    {
+        const int height = 64;
+        Color top = Color.Lerp(horizon, new Color(0.16f, 0.1f, 0.3f), 0.55f);
+        Texture2D texture = new Texture2D(1, height, TextureFormat.RGB24, false) { wrapMode = TextureWrapMode.Clamp };
+
+        for (int y = 0; y < height; ++y)
+            texture.SetPixel(0, y, Color.Lerp(horizon, top, Mathf.InverseLerp(0.6f, 1f, y / (height - 1f))));
+
+        texture.Apply();
+        Image background = GameObject.Find("GameBg").GetComponent<Image>();
+        background.sprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, height), Vector2.one * 0.5f);
+        background.type = Image.Type.Simple;
+        background.color = Color.white;
     }
 
     private static Room Furnish(Transform parent, string plan, float z, JobCatalog.Job job)

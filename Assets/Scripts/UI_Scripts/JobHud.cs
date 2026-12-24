@@ -31,10 +31,10 @@ public class JobHud : MonoBehaviour
         goalPlate = BarUi.Box(canvas, middle, new Vector2(0f, 190f), new Vector2(500f, 84f), BarUi.Dark).gameObject;
         goalPlate.SetActive(false);
         ammoPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 46f), new Vector2(190f, 44f), BarUi.Dark).gameObject;
-        stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -196f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
+        stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -226f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
         goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.Gold, "");
         ammo = BarUi.Text(canvas, bottom, new Vector2(0f, 46f), new Vector2(400f, 40f), 24f, BarUi.Cream, "");
-        stash = BarUi.Text(canvas, top, new Vector2(0f, -196f), new Vector2(400f, 32f), 21f, BarUi.Gold, "");
+        stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.Gold, "");
 
         bossBack = BarUi.Box(canvas, top, new Vector2(0f, -236f), new Vector2(360f, 26f), BarUi.Dark).rectTransform;
         bossWidth = 350f;
