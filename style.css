@@ -1,0 +1,21 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0721; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* The game fills a phone. On a wide screen it is a tall page in the middle. */
+#stage { position: fixed; top: 0; bottom: 0; left: 50%; width: 100%; transform: translateX(-50%); overflow: hidden; background: #2b0a35; }
+@media (min-aspect-ratio: 3/4) { #stage { width: 56.25vh; } }
+#unity-canvas { display: block; width: 100%; height: 100%; outline: none; background: #2b0a35; }
+
+/* Loading: the picture as large as it gets, inside a thin white border. */
+#unity-loading-bar { position: absolute; inset: 0; box-sizing: border-box; border: 8px solid #fff; background: radial-gradient(circle at 50% 38%, #7d1f86 0%, #4a0d52 45%, #2b0a35 100%); }
+#unity-loading-bar::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, .11) 1.6px, transparent 2px) 0 0 / 12px 12px; -webkit-mask-image: linear-gradient(200deg, #000, transparent 55%); mask-image: linear-gradient(200deg, #000, transparent 55%); }
+#unity-loading-bar img { position: absolute; left: 1.5%; top: 1.5%; width: 97%; height: 86%; object-fit: contain; animation: breathe 2.4s ease-in-out infinite alternate; }
+@keyframes breathe { from { transform: scale(.985) rotate(-.6deg); } to { transform: scale(1.01) rotate(.6deg); } }
+#progress { position: absolute; left: 9%; right: 9%; bottom: 3.2%; height: 16px; border: 3px solid #fff; border-radius: 13px; background: #1a0721; overflow: hidden; }
+#progress-full { width: 0; height: 100%; border-radius: 8px; background: #ffd93b; transition: width .25s; }
+
+#fullscreen { position: fixed; right: 14px; bottom: 14px; width: 40px; height: 40px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .12); cursor: pointer; display: none; }
+#fullscreen::before { content: ""; position: absolute; inset: 11px; border: 3px solid #fff; border-radius: 3px; }
+#fullscreen:hover { background: rgba(255, 255, 255, .25); }
+@media (min-aspect-ratio: 1/1) { #fullscreen { display: block; } }
+

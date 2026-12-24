@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#2b0a35">
+    <title>Cousin Jimmy</title>
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="unity-canvas" tabindex="1"></canvas>
+      <div id="unity-loading-bar">
+        <img src="logo.webp" alt="Cousin Jimmy" draggable="false">
+        <div id="progress"><div id="progress-full"></div></div>
+      </div>
+    </div>
+    <button id="fullscreen" title="Full screen" aria-label="Full screen"></button>
+    <script>
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/CousinJimmy.loader.js?v=6c42d154178589c2cc16fde9c2a9449189824bf7";
+      var config = {
+        dataUrl: buildUrl + "/CousinJimmy.data.unityweb?v=6c42d154178589c2cc16fde9c2a9449189824bf7",
+        frameworkUrl: buildUrl + "/CousinJimmy.framework.js.unityweb?v=6c42d154178589c2cc16fde9c2a9449189824bf7",
+        codeUrl: buildUrl + "/CousinJimmy.wasm.unityweb?v=6c42d154178589c2cc16fde9c2a9449189824bf7",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Pixelwarp Studios",
+        productName: "Cousin Jimmy",
+        productVersion: "0.1"
+      };
+
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#unity-loading-bar");
+      var progressFull = document.querySelector("#progress-full");
+
+      // Phones have far more pixels than the game needs.
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      }
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          progressFull.style.width = 100 * progress + "%";
+        }).then(function (instance) {
+          loading.style.display = "none";
+          document.querySelector("#fullscreen").onclick = function () { instance.SetFullscreen(1); };
+        }).catch(function (message) { alert(message); });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>
