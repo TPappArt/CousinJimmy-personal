@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class BulletScript : MonoBehaviour
@@ -19,6 +20,70 @@ public class BulletScript : MonoBehaviour
     private Vector3 targetPosition;
     private float speedByDistance;
     private HumanBodyPartScript bodyPartScript;
+
+    //for Jimmy's bullets
+    private int damage = 1;
+    private bool pierces;
+    private float blast;
+    private bool hasHit;
+    private readonly HashSet<HumanScript> humansHit = new HashSet<HumanScript>();
+
+    /// <summary>Gives the bullet the powers of the gun that fires it.</summary>
+    public void Load(Arsenal.Gun gun)
+    {
+        damage = gun.Damage;
+        pierces = gun.Pierces;
+        blast = gun.Blast;
+    }
+
+    private void CountHit()
+    {
+        if (hasHit || IsEnemyBullet)
+            return;
+
+        hasHit = true;
+        ++JobStats.Hits;
+    }
+
+    private void Explode(Vector3 point)
+    {
+        ShootTarget.Explode(point, blast, damage);
+        isMove = false;
+        Destroy(gameObject);
+    }
+
+    // Returns false when the bullet ends here.
+    private bool HitHuman(HumanBodyPartScript part)
+    {
+        HumanScript human = part.HumanParentScript;
+
+        // Enemies do not shoot each other or the people in between.
+        if (IsEnemyBullet && !(human is PlayerScript))
+            return true;
+
+        if (!IsEnemyBullet && human is PlayerScript)
+            return true;
+
+        // Somebody who is down already: push him and fly on.
+        if (human == null || human.IsDead)
+        {
+            if (hitBodyPartId != part.gameObject.GetInstanceID())
+            {
+                hitBodyPartId = part.gameObject.GetInstanceID();
+                part.OnHumanDeath((hit.point - startPos).normalized);
+            }
+
+            return true;
+        }
+
+        if (!humansHit.Add(human))
+            return true;
+
+        CountHit();
+        Instantiate(bloodObjPrefab, hit.point, Quaternion.identity);
+        part.OnHumanDeath((hit.point - startPos).normalized, damage);
+        return pierces;
+    }
 
 
     private void FixedUpdate()
@@ -43,9 +108,31 @@ public class BulletScript : MonoBehaviour
             }
 
             Ray sphereRay = new Ray(transform.position, transform.forward);
-            if(Physics.SphereCast(sphereRay, 0.2f, out hit, 1f, -1, QueryTriggerInteraction.Ignore))
+            if(isMove && Physics.SphereCast(sphereRay, 0.2f, out hit, 1f, -1, QueryTriggerInteraction.Ignore))
             {
                 hitTag = hit.transform.tag;
+                ShootTarget target = hit.collider.GetComponent<ShootTarget>();
+
+                if (target != null && !IsEnemyBullet)
+                {
+                    CountHit();
+                    target.Break();
+
+                    if (!pierces)
+                    {
+                        isMove = false;
+                        Destroy(gameObject);
+                    }
+
+                    return;
+                }
+
+                if (blast > 0f && (hitTag == "Untagged" || hitTag == "Human" && !(hit.transform.GetComponent<HumanBodyPartScript>().HumanParentScript is PlayerScript)))
+                {
+                    CountHit();
+                    Explode(hit.point);
+                    return;
+                }
 
                 switch(hitTag)
                 {
@@ -53,12 +140,10 @@ public class BulletScript : MonoBehaviour
                         hit.transform.GetComponent<BreakableItemScript>().OnBreak();
                         break;
                     case "Human":
-                        if (hitBodyPartId != hit.transform.gameObject.GetInstanceID())
+                        if (!HitHuman(hit.transform.GetComponent<HumanBodyPartScript>()))
                         {
-                            hit.transform.GetComponent<HumanBodyPartScript>().OnHumanDeath((hit.point - startPos).normalized);
-                            Instantiate(bloodObjPrefab, hit.point, Quaternion.identity);
-                            hitBodyPartId = hit.transform.gameObject.GetInstanceID();
-                            //Debug.LogError("BulletHit : " + hit.transform.name + "| ID : " + hit.transform.gameObject.GetInstanceID());
+                            isMove = false;
+                            Destroy(gameObject);
                         }
                         break;
                     case "Untagged":
@@ -69,13 +154,14 @@ public class BulletScript : MonoBehaviour
         }
     }
 
-    public void OnMoveBullet(Vector3 targetPos)
+    public void OnMoveBullet(Vector3 targetPos, bool withFlash = true)
     {
         startPos = transform.position;
 
         transform.LookAt(targetPos);
 
-        Instantiate(muzzleFlashPrefab, transform.position, transform.rotation);
+        if (withFlash)
+            Instantiate(muzzleFlashPrefab, transform.position, transform.rotation);
 
         StartCoroutine(OnDestroyCo());
 

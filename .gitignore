@@ -73,3 +73,4 @@ crashlytics-build.properties
 *.keystore
 *.keystore.meta
 *.jks
+__pycache__/

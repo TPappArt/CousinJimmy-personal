@@ -1,0 +1,208 @@
+using TMPro;
+using UnityEngine;
+
+/// <summary>The three screens over the bar: the job board, the gun cabinet and the drinks.</summary>
+public class BarPanels : MonoBehaviour
+{
+    public enum Kind { Jobs, Guns, Drinks }
+
+    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f);
+
+    private Hideout hideout;
+    private RectTransform canvas;
+    private RectTransform content;
+    private TextMeshProUGUI title, cash;
+    private Kind kind;
+    private int page;
+
+    public static BarPanels Create(Hideout hideout)
+    {
+        BarPanels panels = hideout.gameObject.AddComponent<BarPanels>();
+        panels.hideout = hideout;
+        panels.Build();
+        return panels;
+    }
+
+    private void Build()
+    {
+        canvas = BarUi.Canvas("BarPanels", 10);
+        BarUi.Fill(canvas, new Color(0.05f, 0.02f, 0.02f, 0.72f));
+        BarUi.Box(canvas, middle, Vector2.zero, new Vector2(520f, 880f), BarUi.Gold);
+        RectTransform panel = BarUi.Box(canvas, middle, Vector2.zero, new Vector2(510f, 870f), new Color(0.17f, 0.095f, 0.075f, 1f)).rectTransform;
+
+        title = BarUi.Text(panel, top, new Vector2(0f, -42f), new Vector2(330f, 50f), 36f, BarUi.Gold, "");
+        cash = BarUi.Text(panel, top, new Vector2(0f, -78f), new Vector2(330f, 26f), 18f, BarUi.Cream, "");
+        BarUi.Button(panel, new Vector2(1f, 1f), new Vector2(-42f, -42f), new Vector2(54f, 54f), BarUi.Red, "X", 26f, Close);
+
+        content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
+        content.SetParent(panel, false);
+        content.anchorMin = Vector2.zero;
+        content.anchorMax = Vector2.one;
+        content.offsetMin = content.offsetMax = Vector2.zero;
+        canvas.gameObject.SetActive(false);
+    }
+
+    public void Open(Kind which)
+    {
+        kind = which;
+        page = GameManager.Instance.JobIndex / JobCatalog.JobsPerChapter;
+        canvas.gameObject.SetActive(true);
+        Fill();
+    }
+
+    public void Close()
+    {
+        canvas.gameObject.SetActive(false);
+        hideout.Refresh();
+    }
+
+    private void Fill()
+    {
+        BarUi.Clear(content);
+        cash.text = "CASH: " + DataManager.Instance.CurrentGlobalData.Currency;
+
+        if (kind == Kind.Jobs)
+            FillJobs();
+        else if (kind == Kind.Guns)
+            FillGuns();
+        else
+            FillDrinks();
+
+        hideout.Refresh();
+    }
+
+    private RectTransform Row(int index, float height, Color color)
+    {
+        return BarUi.Box(content, top, new Vector2(0f, -110f - height / 2f - index * (height + 8f)), new Vector2(480f, height), color).rectTransform;
+    }
+
+    private static void Label(RectTransform row, float y, float width, float height, float size, Color color, string words)
+    {
+        TextMeshProUGUI text = BarUi.Text(row, left, new Vector2(20f + width / 2f, y), new Vector2(width, height), size, color, words);
+        text.alignment = TextAlignmentOptions.Left;
+    }
+
+    private void FillJobs()
+    {
+        title.text = "JOB BOARD";
+        JobCatalog.Chapter chapter = JobCatalog.Chapters[page];
+        RectTransform head = Row(0, 64f, ModelLibrary.ParseColor(chapter.Trim));
+        BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.Cream, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
+
+        if (page > 0)
+            BarUi.Button(head, left, new Vector2(38f, 0f), new Vector2(56f, 48f), BarUi.Red, "<", 28f, () => Turn(-1));
+
+        if (page < JobCatalog.Chapters.Length - 1)
+            BarUi.Button(head, right, new Vector2(-38f, 0f), new Vector2(56f, 48f), BarUi.Red, ">", 28f, () => Turn(1));
+
+        for (int i = 0; i < JobCatalog.JobsPerChapter; ++i)
+        {
+            int index = page * JobCatalog.JobsPerChapter + i;
+            JobCatalog.Job job = JobCatalog.All[index];
+            bool open = JobCatalog.IsOpen(index), picked = GameManager.Instance.JobIndex == index;
+
+            RectTransform row = BarUi.Box(content, top, new Vector2(0f, -246f - i * 118f), new Vector2(480f, 108f), picked ? BarUi.Green : open ? BarUi.Wood : BarUi.Grey).rectTransform;
+            Label(row, 26f, 300f, 34f, 23f, BarUi.Cream, (index + 1) + ". " + (open ? job.Name : "???"));
+            Label(row, -8f, 300f, 24f, 16f, BarUi.Gold, JobCatalog.Title(job.Type));
+
+            if (!open)
+                continue;
+
+            BarUi.Stars(row, left, new Vector2(62f, -35f), 24f, DataManager.Instance.StarsOf(index));
+
+            if (picked)
+                BarUi.Text(row, right, new Vector2(-72f, 0f), new Vector2(120f, 40f), 22f, BarUi.Cream, "PICKED");
+            else
+                BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(116f, 58f), BarUi.Red, "PICK", 22f, () => Pick(index));
+        }
+    }
+
+    private void Turn(int by)
+    {
+        page += by;
+        Fill();
+    }
+
+    private void Pick(int index)
+    {
+        GameManager.Instance.PickJob(index);
+        Fill();
+    }
+
+    private void FillGuns()
+    {
+        title.text = "GUN CABINET";
+        int current = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
+
+        for (int i = 0; i < Arsenal.All.Length; ++i)
+        {
+            int index = i;
+            Arsenal.Gun gun = Arsenal.All[i];
+            bool owned = Arsenal.Owns(i);
+            RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : BarUi.Grey);
+            Label(row, 22f, 320f, 30f, 22f, BarUi.Cream, gun.Name);
+            Label(row, -2f, 330f, 20f, 14f, BarUi.Gold, gun.Note);
+            Label(row, -25f, 330f, 20f, 13f, BarUi.Cream, "Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
+
+            if (i == current)
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.Cream, "IN HAND");
+            else if (owned)
+                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Red, "TAKE", 20f, () => Take(index));
+            else if (gun.Price == 0)
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.Cream, "FINISH MORE JOBS");
+            else
+                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), CanPay(gun.Price) ? BarUi.Red : BarUi.Dark, "BUY " + gun.Price, 19f, () => BuyGun(index));
+        }
+    }
+
+    private static bool CanPay(int price)
+    {
+        return DataManager.Instance.CurrentGlobalData.Currency >= price;
+    }
+
+    private void Take(int index)
+    {
+        GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>().OnChangePlayerItem(0, 0, index);
+        DataManager.Instance.SaveGlobalData();
+        Fill();
+    }
+
+    private void BuyGun(int index)
+    {
+        if (Arsenal.Buy(index))
+            Take(index);
+    }
+
+    private void FillDrinks()
+    {
+        title.text = "THE BAR";
+
+        for (int i = 1; i < Drinks.All.Length; ++i)
+        {
+            int index = i;
+            Drinks.Drink drink = Drinks.All[i];
+            bool has = Drinks.Has(i);
+            RectTransform row = Row(i - 1, 112f, has ? BarUi.Green : BarUi.Wood);
+            Color liquid = ModelLibrary.ParseColor(drink.Color);
+            BarUi.Box(row, left, new Vector2(46f, -4f), new Vector2(46f, 62f), new Color(1f, 1f, 1f, 0.35f));
+            BarUi.Box(row, left, new Vector2(46f, -12f), new Vector2(38f, 40f), liquid);
+
+            TextMeshProUGUI name = BarUi.Text(row, left, new Vector2(215f, 20f), new Vector2(240f, 34f), 24f, BarUi.Cream, drink.Name);
+            TextMeshProUGUI note = BarUi.Text(row, left, new Vector2(215f, -18f), new Vector2(240f, 40f), 16f, BarUi.Gold, drink.Note);
+            name.alignment = note.alignment = TextAlignmentOptions.Left;
+
+            if (has)
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.Cream, "POURED");
+            else if (Drinks.Current == Drinks.None)
+                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 58f), CanPay(drink.Price) ? BarUi.Red : BarUi.Dark, "BUY " + drink.Price, 20f, () => BuyDrink(index));
+        }
+
+        BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.Cream, "One drink a job. It works until the job is over, won or lost.");
+    }
+
+    private void BuyDrink(int index)
+    {
+        if (Drinks.Buy(index))
+            Fill();
+    }
+}

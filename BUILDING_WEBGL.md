@@ -83,7 +83,7 @@ python -m http.server 8000
 
 Then open http://localhost:8000. Check that:
 
-- The game loads, the terms window can be accepted, and "tap to play" starts level 1.
+- The game loads, the terms window can be accepted, and START THE JOB in the speakeasy starts job 1.
 - Holding the mouse button aims, and Jimmy shoots when the ring is full.
 - After finishing a level, reloading the page keeps your cash, level and gun progress.
 
@@ -120,3 +120,10 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 - `Assets/Scripts/Global/ConsentWindow.cs`: saves the accepted terms.
 - `GameUiManager.cs`, `SoundManager.cs`: an editor-only import removed.
 - `ProjectSettings/ProjectSettings.asset`: portrait canvas, WebGL 2 only, memory, decompression fallback.
+
+## Adding jobs, guns, drinks and models
+
+- **Jobs:** `Assets/Scripts/Jobs/JobCatalog.cs`. A job is a list of rooms, and a room is a line of text such as `"E -3 8; K 3 9"` (what, x, z). The comment above the list explains the letters. `JobBuilder.cs` turns it into a level. Keep bystanders at least 3.7 m from a powder keg, and covers at least 1.9 m from the middle.
+- **Guns:** `Assets/Scripts/Guns/Arsenal.cs`. Price, aiming time, burst, pellets, magazine and the rest are one line each.
+- **Drinks:** `Assets/Scripts/Hideout/Drinks.cs`.
+- **Models:** `Tools/Models/bar_props.py` makes all scenery and new guns. Run `python3 bar_props.py` to write them to `Assets/Resources/Models/Props`, together with the layout of the speakeasy (`Assets/Resources/Hideout.txt`). `bar_props.py hideout picture.png` draws a preview with Blender's `bpy` module.

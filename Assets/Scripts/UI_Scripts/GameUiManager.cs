@@ -31,6 +31,7 @@ public class GameUiManager : MonoBehaviour
     private int totalStartCurrency = 0;
     private int totalFinalCurrency = 0;
     private float animGatheredCurrencyTrans = 0f;
+    private Hideout hideout;
 
     private void Awake()
     {
@@ -70,9 +71,45 @@ public class GameUiManager : MonoBehaviour
     {
         totalFinalCurrency = DataManager.Instance.CurrentGlobalData.Currency;
         OnUpdateCurrencyText();
+        OpenHideout();
 
         if (DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
             OnWithdrawConsent();
+    }
+
+    // The bar has its own buttons, so the ones of the old start screen go.
+    private void OpenHideout()
+    {
+        tapToPlayButton.gameObject.SetActive(false);
+        allShopButtons[0].transform.parent.gameObject.SetActive(false);
+        gameStartScreen.GetComponentInParent<Canvas>().sortingOrder = 2;
+
+        foreach (Transform child in gameStartScreen.transform)
+        {
+            // The neon sign over the bar is the title now.
+            if (child.name == "TapToPlayText" || child.name == "GameLogo")
+                child.gameObject.SetActive(false);
+        }
+
+        hideout = Hideout.Create(currencyText);
+    }
+
+    public void OnStartJob()
+    {
+        OnStartGame();
+        GameManager.Instance.OnStartGame();
+    }
+
+    public void OpenClothes()
+    {
+        OnToggleShopPanel(true);
+        shopUiPanelScript.OpenShop(1);
+    }
+
+    public void ShowSavedCurrency()
+    {
+        totalFinalCurrency = DataManager.Instance.CurrentGlobalData.Currency;
+        OnUpdateCurrencyText();
     }
 
     private void OnStartGame()
@@ -80,7 +117,7 @@ public class GameUiManager : MonoBehaviour
         gameStartScreen.SetActive(false);
         tapToPlayButton.enabled = false;
 
-        levelIndicatorScript.UpdateLevelIndicator(DataManager.Instance.ReturnRealLevelIndex());
+        levelIndicatorScript.UpdateLevelIndicator(GameManager.Instance.JobIndex + 1);
     }
 
     public void OnGameWon(int gatheredCurrency)
@@ -91,7 +128,7 @@ public class GameUiManager : MonoBehaviour
 
     public void OnGameWonContinueButton()
     {
-        if(DataManager.Instance.CheckIfThereIsAnyGunToUnlock())
+        if(JobStats.FirstTime && DataManager.Instance.CheckIfThereIsAnyGunToUnlock())
         {
             gameProgressPanelScript.gameObject.SetActive(true);
             gameProgressPanelScript.OnAnimateGunFill();
@@ -106,11 +143,20 @@ public class GameUiManager : MonoBehaviour
     public void OnGameOver()
     {
         gameOverPanelScript.gameObject.SetActive(true);
+
+        TextMeshProUGUI[] texts = gameOverPanelScript.GetComponentsInChildren<TextMeshProUGUI>();
+
+        foreach (TextMeshProUGUI text in texts)
+        {
+            if (text.name == "SyndicateEliminatedText")
+                text.text = GameManager.Instance.FailReason;
+        }
     }
 
     public void OnToggleShopPanel(bool toggle)
     {
         gameStartScreen.SetActive(!toggle);
+        hideout.Show(!toggle);
         shopUiPanelScript.gameObject.SetActive(toggle);
 
         if (toggle)

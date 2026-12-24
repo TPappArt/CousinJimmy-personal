@@ -4,6 +4,8 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using MoreMountains.NiceVibrations;
 
+// Before the others: the bar shows the job that is picked in Start.
+[DefaultExecutionOrder(-50)]
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
@@ -39,6 +41,22 @@ public class GameManager : MonoBehaviour
     private int enemyKillCount = 0;
     private Coroutine enemykillCountCutCoroutine;
 
+    private GameObject level;
+    private int ammo;
+    private float reloadLeft;
+    private int stashSmashed, stashCount;
+
+    /// <summary>Which job of JobCatalog is up.</summary>
+    public int JobIndex { get; private set; }
+    public JobHud Hud { get; private set; }
+    public string FailReason { get; private set; }
+
+    /// <summary>Seconds that the gun and the drink give on top of the patience of the enemies.</summary>
+    public float ExtraPatience
+    {
+        get { return Arsenal.Current.Patience + (Drinks.Has(Drinks.SlowGin) ? 2f : 0f); }
+    }
+
     //[SerializeField] private Transform debugHitCube;
 
     private void Awake()
@@ -64,14 +82,65 @@ public class GameManager : MonoBehaviour
         if (isLevelEditor)
             return;
 
-        GameObject levelPrefab = Instantiate(Resources.Load<GameObject>("LevelsPrefabs/Level_0" + (DataManager.Instance.ReturnFakeLevelIndex() + 1).ToString()));
-        levelPrefab.GetComponent<LevelInfoScript>().RequestForLevelInfo();
+        JobStats.Reset();
+        FailReason = "They got you first!";
+        PickJob(JobCatalog.Next());
 
         helpFingerObj.gameObject.SetActive(true);
     }
 
+    /// <summary>Puts a job in front of the bar, instead of the one that was there.</summary>
+    public void PickJob(int index)
+    {
+        if (level != null)
+            Destroy(level);
+
+        JobIndex = index;
+        JobCatalog.Picked = index == DataManager.Instance.CurrentGlobalData.LevelIndex ? -1 : index;
+        JobCatalog.Job job = JobCatalog.All[index];
+
+        if (job.Original > 0)
+            level = Instantiate(Resources.Load<GameObject>("LevelsPrefabs/Level_0" + job.Original));
+        else
+            level = JobBuilder.Build(index);
+
+        level.GetComponent<LevelInfoScript>().RequestForLevelInfo();
+    }
+
+    // Fills the ring while the crosshair is on something worth shooting.
+    private static bool IsTarget(RaycastHit hit)
+    {
+        return hit.transform.tag == "Human" || hit.collider.GetComponent<ShootTarget>() != null;
+    }
+
+    private void Fire()
+    {
+        ++JobStats.Shots;
+        playerScript.ShootAtTarget(shootHit.point);
+
+        if (--ammo <= 0)
+            reloadLeft = Arsenal.Current.Reload;
+
+        Hud.ShowAmmo(ammo, Arsenal.Current.Magazine, reloadLeft > 0f);
+    }
+
+    private void Reload()
+    {
+        reloadLeft = 0f;
+        ammo = Arsenal.Current.Magazine;
+        Hud.ShowAmmo(ammo, ammo, false);
+    }
+
     private void Update()
     {
+        if (reloadLeft > 0f && !GameOver)
+        {
+            reloadLeft -= Time.unscaledDeltaTime;
+
+            if (reloadLeft <= 0f)
+                Reload();
+        }
+
         if (!canShoot)
         {
             if(aimArrowActive)
@@ -98,13 +167,13 @@ public class GameManager : MonoBehaviour
             {
                 //debugHitCube.position = shootHit.point;
 
-                if (shootHit.transform.tag == "Human")
+                if (IsTarget(shootHit) && reloadLeft <= 0f)
                 {
-                    loadValueArrow += Time.unscaledDeltaTime * 2f;
+                    loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
 
                     if(loadValueArrow >= 1f)
                     {
-                        playerScript.ShootAtTarget(shootHit.point);
+                        Fire();
                         loadValueArrow = 0f;
                     }
                 }
@@ -185,10 +254,19 @@ public class GameManager : MonoBehaviour
     public void OnStartGame()
     {
         CameraManager.Instance.OnStartGameCamera();
+        JobBuilder.SetMood(JobIndex);
+        Hud = JobHud.Create();
+        Hud.ShowGoal(JobCatalog.Goal(JobCatalog.All[JobIndex].Type));
+
+        foreach (LevelPhaseScript phase in allLevelPhases)
+            stashCount += phase.CountStash();
+
+        Hud.ShowStash(0, stashCount);
+        Reload();
         OnPlayerFollowEntryPath();
 
         //FacebookManager.Instance.LogLevelStartEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
-        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Start, DataManager.Instance.ReturnRealLevelIndex());
+        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Start, JobIndex + 1);
     }
 
     private void OnPlayerFollowEntryPath()
@@ -220,6 +298,12 @@ public class GameManager : MonoBehaviour
 
         if (currentPhaseIndex >= allLevelPhases.Length)
         {
+            if (stashSmashed < stashCount)
+            {
+                FailJob("You left whiskey behind!");
+                return;
+            }
+
             //OnGameEnded(true);
             playerScript.OnPathEndedAction = () => OnGameEnded(true);
             playerScript.OnFollowPath(levelEndPhase.PhaseMovePath, 1.5f, 2);
@@ -235,6 +319,35 @@ public class GameManager : MonoBehaviour
     {
         canShoot = allowShoot;
         SetTimeScale(timeScale, transSpeed);
+    }
+
+    public void FailJob(string reason)
+    {
+        if (GameOver)
+            return;
+
+        FailReason = reason;
+        OnGameEnded(false);
+    }
+
+    public void OnTargetBroken(bool isKeg)
+    {
+        gatheredCurrency += isKeg ? 5 : 15;
+
+        if (isKeg)
+            return;
+
+        ++stashSmashed;
+        Hud.ShowStash(stashSmashed, stashCount);
+
+        if (IsClusterClean())
+            OnPlayerSlowMo(true, 1f, 2f);
+    }
+
+    // Between two phases there is no cluster, but a last bullet can still be in the air.
+    private bool IsClusterClean()
+    {
+        return currentClusterIndex >= 0 && currentPhaseIndex < allLevelPhases.Length && allLevelPhases[currentPhaseIndex].CheckIfClusterIsClean(currentClusterIndex);
     }
 
     public void OnGameEnded(bool isWon)
@@ -261,6 +374,8 @@ public class GameManager : MonoBehaviour
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 #endif
         GameOver = true;
+        Hud.Finish(0);
+        EmptyGlass();
 
         helpFingerObj.alpha = 0f;
         aimArrow.gameObject.SetActive(false);
@@ -273,12 +388,29 @@ public class GameManager : MonoBehaviour
         OnGameOver();
     }
 
+    private static void EmptyGlass()
+    {
+        DataManager.Instance.CurrentGlobalData.Drink = Drinks.None;
+        DataManager.Instance.SaveGlobalData();
+    }
+
     private void OnGameWon()
     {
+        DataManager data = DataManager.Instance;
+        JobStats.FirstTime = JobIndex == data.CurrentGlobalData.LevelIndex;
+        JobStats.Stars = JobStats.Count();
+        gatheredCurrency += JobStats.Bonus(JobIndex) + JobStats.Headshots * 5;
+
+        if (Drinks.Has(Drinks.LuckyCannoli))
+            gatheredCurrency *= 2;
+
+        Hud.Finish(JobStats.Stars);
+        data.CurrentGlobalData.Drink = Drinks.None;
+        data.FinishJob(JobIndex, JobStats.Stars);
+        JobCatalog.Picked = -1;
         GameUiManager.Instance.OnGameWon(gatheredCurrency);
         //FacebookManager.Instance.LogLevelWonEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
-        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Complete, DataManager.Instance.ReturnRealLevelIndex());
-        ++DataManager.Instance.CurrentGlobalData.LevelIndex;
+        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Complete, JobIndex + 1);
         DataManager.Instance.SaveGlobalData();
     }
 
@@ -286,7 +418,7 @@ public class GameManager : MonoBehaviour
     {
         GameUiManager.Instance.OnGameOver();
         //FacebookManager.Instance.LogLevelFailedEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
-        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Fail, DataManager.Instance.ReturnRealLevelIndex());
+        GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Fail, JobIndex + 1);
     }
 
     private void SetTimeScale(float timeValue, float transSpeed)
@@ -325,20 +457,24 @@ public class GameManager : MonoBehaviour
 
         ++currentClusterIndex;
 
-        if (allLevelPhases[currentPhaseIndex].CheckIfClusterIsClean(currentClusterIndex))
+        // A quiet moment before every fight: start it with a full magazine.
+        Reload();
+
+        if (IsClusterClean())
             OnPlayerSlowMo(true, 1f, 2f);
         else
-            OnPlayerSlowMo(true, 0.15f, 2f);
+            OnPlayerSlowMo(true, allLevelPhases[currentPhaseIndex].SlowTimeOf(currentClusterIndex), 2f);
 
         allLevelPhases[currentPhaseIndex].OnEnemiesHostile(currentClusterIndex);
     }
 
-    public void OnEnemyKill()
+    public void OnEnemyKill(EnemyScript enemy)
     {
-        if(allLevelPhases[currentPhaseIndex].CheckIfClusterIsClean(currentClusterIndex))
+        if(IsClusterClean() && !GameOver)
             OnPlayerSlowMo(true, 1f, 2f);
 
-        gatheredCurrency += 10;
+        gatheredCurrency += enemy.IsBoss ? 60 : 10;
+        ++JobStats.Kills;
 
         ++enemyKillCount;
 

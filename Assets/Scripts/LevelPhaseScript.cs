@@ -4,6 +4,23 @@ using UnityEngine;
 
 public class LevelPhaseScript : MonoBehaviour
 {
+    /// <summary>One room of a level that is built from code.</summary>
+    public class Cluster
+    {
+        public readonly EnemyScript[] Enemies;
+        public readonly FriendlyScript[] Friends;
+        public readonly ShootTarget[] Stash;
+        public readonly float SlowTime;
+
+        public Cluster(EnemyScript[] enemies, FriendlyScript[] friends, ShootTarget[] stash, float slowTime)
+        {
+            Enemies = enemies;
+            Friends = friends;
+            Stash = stash;
+            SlowTime = slowTime;
+        }
+    }
+
     [System.Serializable]
     private class AllEnemyClusters
     {
@@ -21,9 +38,44 @@ public class LevelPhaseScript : MonoBehaviour
     [HideInInspector] public Vector3[] PhaseMovePath;
 
     private int clusterCleanedCount;
+    private Cluster[] builtClusters;
+
+    public void Setup(Vector3[] enterPath, Vector3[] path, float duration, Cluster[] clusters)
+    {
+        EnterPhaseMovePath = enterPath;
+        PhaseMovePath = path;
+        PlayerPathDuration = duration;
+        builtClusters = clusters;
+        allEnemyClusters = new AllEnemyClusters[clusters.Length];
+
+        for (int i = 0; i < clusters.Length; ++i)
+            allEnemyClusters[i] = new AllEnemyClusters { AllEnemiesFromCluster = clusters[i].Enemies, AllFriendliesFromCluster = clusters[i].Friends };
+    }
+
+    /// <summary>How slow time gets while the enemies of a cluster are alive.</summary>
+    public float SlowTimeOf(int clusterIndex)
+    {
+        return builtClusters == null ? 0.15f : builtClusters[clusterIndex].SlowTime;
+    }
+
+    public int CountStash()
+    {
+        int count = 0;
+
+        if (builtClusters != null)
+        {
+            foreach (Cluster cluster in builtClusters)
+                count += cluster.Stash.Length;
+        }
+
+        return count;
+    }
 
     private void Awake()
     {
+        if (allPhasePathPoints == null || allEntrPhasePathPoints == null)
+            return;
+
         PhaseMovePath = new Vector3[allPhasePathPoints.Length];
 
         for(int i = 0; i < allPhasePathPoints.Length; ++i)
@@ -57,6 +109,15 @@ public class LevelPhaseScript : MonoBehaviour
     public bool CheckIfClusterIsClean(int clusterIndex)
     {
         clusterCleanedCount = 0;
+
+        if (builtClusters != null)
+        {
+            foreach (ShootTarget crate in builtClusters[clusterIndex].Stash)
+            {
+                if (!crate.IsBroken)
+                    return false;
+            }
+        }
 
         for (int i = 0; i < allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length; ++i)
         {

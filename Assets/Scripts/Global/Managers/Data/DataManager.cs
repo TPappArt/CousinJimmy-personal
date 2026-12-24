@@ -44,9 +44,10 @@ public class DataManager : MonoBehaviour
         public int NextGunToUnlockIndex = 1;
         public int[] PlayerClothesData = new int[5];
         public int Currency = 0;
+        public int[] JobStars = new int[0];
+        public int Drink = 0;
     }
 
-    [SerializeField] private int maxLevelCount;
     public GlobalData CurrentGlobalData;
 
     [HideInInspector] public bool DeletingData = false;
@@ -86,6 +87,10 @@ public class DataManager : MonoBehaviour
         string jsonData = ReadFromFile();
         CurrentGlobalData = new GlobalData();
         JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
+
+        // Older saves know fewer guns and no stars.
+        Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
+        Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
     }
 
     private void WriteToFile(string json)
@@ -136,6 +141,30 @@ public class DataManager : MonoBehaviour
     }
 
     #endregion
+
+    /// <summary>Takes the money if there is enough of it.</summary>
+    public bool Pay(int price)
+    {
+        if (CurrentGlobalData.Currency < price)
+            return false;
+
+        CurrentGlobalData.Currency -= price;
+        return true;
+    }
+
+    public int StarsOf(int job)
+    {
+        return CurrentGlobalData.JobStars[job];
+    }
+
+    /// <summary>Keeps the best result of every job, and opens the next one after the first win.</summary>
+    public void FinishJob(int job, int stars)
+    {
+        CurrentGlobalData.JobStars[job] = Mathf.Max(CurrentGlobalData.JobStars[job], stars);
+
+        if (job == CurrentGlobalData.LevelIndex)
+            ++CurrentGlobalData.LevelIndex;
+    }
 
     public int ReturnGunLockState(int index)
     {
@@ -198,19 +227,6 @@ public class DataManager : MonoBehaviour
     public int ReturnRealLevelIndex()
     {
         return CurrentGlobalData.LevelIndex + 1;
-    }
-
-    //for level loops
-    public int ReturnFakeLevelIndex()
-    {
-        if (CurrentGlobalData.LevelIndex >= maxLevelCount)
-        {
-            return UnityEngine.Random.Range(0, maxLevelCount);
-        }
-        else
-        {
-            return CurrentGlobalData.LevelIndex;
-        }
     }
 
     private void OnApplicationQuit()

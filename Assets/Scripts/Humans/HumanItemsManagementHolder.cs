@@ -40,7 +40,8 @@ public class HumanItemsManagementHolder : MonoBehaviour
                 OnChangeClothes(i, DataManager.Instance.ReturnPlayerDataIndexOfItems(1, i));
             }
 
-            OnGiveWeaponToHuman(DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0));
+            int savedGun = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
+            OnGiveWeaponToHuman(savedGun < Arsenal.All.Length ? savedGun : 0);
         }
         else
         {
@@ -91,6 +92,16 @@ public class HumanItemsManagementHolder : MonoBehaviour
             allGunModels[i].SetActive(false);
         }
 
+        int savedIndex = index;
+
+        // Jimmy's guns are in the arsenal, everybody else has one of the original three.
+        if (isPlayer)
+        {
+            Arsenal.Gun gun = Arsenal.All[index];
+            index = gun.Hold;
+            Arsenal.Dress(allGunModels[index], gun);
+        }
+
         allGunModels[index].SetActive(true);
 
         humanScriptToAssign.ObtainWeaponsPrefs(
@@ -100,6 +111,6 @@ public class HumanItemsManagementHolder : MonoBehaviour
             );
 
         if (isPlayer)
-            DataManager.Instance.UpdatePlayerDataOfItems(0, 0, index);
+            DataManager.Instance.UpdatePlayerDataOfItems(0, 0, savedIndex);
     }
 }

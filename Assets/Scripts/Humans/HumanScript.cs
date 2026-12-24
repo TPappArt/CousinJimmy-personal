@@ -12,14 +12,14 @@ public class HumanScript : MonoBehaviour
     [SerializeField] private HumanBodyPartScript[] allBodyPartScripts;
     [SerializeField] private Rigidbody[] allRigidBodies;
     [SerializeField] private Animator humanAnimator;
-    [SerializeField] private GameObject bulletPrefabObj;
-    [SerializeField] private Transform bulletSpawnTransfrom;
+    [SerializeField] protected GameObject bulletPrefabObj;
+    [SerializeField] protected Transform bulletSpawnTransfrom;
 
     [HideInInspector] public bool IsDead = false;
     private Sequence moveSequence;
     private int bulletBurstSize;
     private int bulletBurstCount;
-    private Vector3 bulletSpawnOffset;
+    protected Vector3 bulletSpawnOffset;
 
 
     private void Awake()
@@ -113,6 +113,12 @@ public class HumanScript : MonoBehaviour
         humanAnimator.SetInteger("HumanState", stateIndex);
     }
 
+    /// <summary>Returns true when the hit is deadly.</summary>
+    public virtual bool TakeHit(int damage)
+    {
+        return true;
+    }
+
     public void OnDeath()
     {
         if (IsDead)
@@ -140,10 +146,10 @@ public class HumanScript : MonoBehaviour
                 GameManager.Instance.OnGameEnded(false);
                 break;
             case HumanType.Enemy:
-                GameManager.Instance.OnEnemyKill();
+                GameManager.Instance.OnEnemyKill(this as EnemyScript);
                 break;
             case HumanType.Friendly:
-                GameManager.Instance.OnGameEnded(false);
+                GameManager.Instance.FailJob("You hit a bystander!");
                 break;
         }
 

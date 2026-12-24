@@ -30,6 +30,7 @@ public class FriendlyScript : HumanScript
 
     private void OnDestroy()
     {
-        helpParticle.SetActive(false);
+        if (helpParticle != null)
+            helpParticle.SetActive(false);
     }
 }

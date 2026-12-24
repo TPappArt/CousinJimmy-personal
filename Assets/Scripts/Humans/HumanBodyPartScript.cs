@@ -7,10 +7,19 @@ public class HumanBodyPartScript : MonoBehaviour
     public bool isEnemyHead;
     [HideInInspector] public HumanScript HumanParentScript;
 
-    public void OnHumanDeath(Vector3 hitVector)
+    /// <summary>A hit. Only a boss, or Jimmy with an iron flask, survives one.</summary>
+    public void OnHumanDeath(Vector3 hitVector, int damage = 1)
     {
-        //Debug.LogError(transform.name);
-        HumanParentScript?.OnDeath();
+        if (HumanParentScript != null && !HumanParentScript.IsDead)
+        {
+            if (!HumanParentScript.TakeHit(damage))
+                return;
+
+            if (isEnemyHead)
+                ++JobStats.Headshots;
+
+            HumanParentScript.OnDeath();
+        }
 
         GetComponent<Rigidbody>().AddForce(hitVector * 50f, ForceMode.Impulse);
 
