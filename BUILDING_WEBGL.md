@@ -1,0 +1,122 @@
+# Building Cousin Jimmy for the browser (WebGL)
+
+This build is for the free Play page on the Pixelwarp Studios website.
+The phone build is unchanged: everything browser-specific only switches on for the WebGL target.
+
+## What is different in the browser build
+
+| Area | Browser behaviour |
+|------|-------------------|
+| Facebook SDK | Not started (`FacebookManager` is a no-op on WebGL). |
+| GameAnalytics | No events are sent (`GameAnalyticsManager` is a no-op on WebGL). |
+| Vibration (Nice Vibrations) | Already does nothing off Android/iOS, so no change was needed. |
+| Controls | Computer: hold the left mouse button and keep the crosshair on an enemy until the ring fills. Phone or tablet: drag a finger, as in the app. |
+| Saving | Progress is saved to the browser (IndexedDB) after every level, after accepting the terms, and when the page loses focus. |
+| Frame rate | The browser sets it (no 120 fps cap). |
+| Canvas | Portrait. Fills a phone, and is a tall page in the middle of a wide screen (`Assets/WebGLTemplates/CousinJimmy`). |
+| Graphics | WebGL 2.0 only (URP needs it). Works in current Chrome, Edge, Firefox and Safari 15+. |
+| Compression | Gzip with decompression fallback, so it runs on any static host without special server headers. |
+
+## No Unity? Let GitHub build it
+
+`.github/workflows/webgl-build.yml` builds the game on GitHub's servers.
+
+1. Make a free Unity account at https://id.unity.com.
+2. On any computer, install Unity Hub (https://unity.com/download) and sign in. The editor itself is not needed.
+3. Unity Hub > Preferences (gear) > Licenses > **Add** > **Get a free personal license**.
+4. Copy the license file's contents (show hidden files if you can't see the folder):
+   - Windows: `C:\ProgramData\Unity\Unity_lic.ulf`
+   - macOS: `/Library/Application Support/Unity/Unity_lic.ulf`
+   - Linux: `~/.local/share/unity3d/Unity/Unity_lic.ulf`
+5. Sign out of Unity Hub (this frees the license seat for GitHub).
+6. In the GitHub repo: Settings > Secrets and variables > Actions > New repository secret. Add `UNITY_LICENSE` (the file contents), `UNITY_EMAIL` and `UNITY_PASSWORD`.
+7. Actions tab > **Build WebGL** > Run workflow. The first run takes 30 to 60 minutes. Download the `CousinJimmy-WebGL` artifact from the run page, then continue at step 4 below.
+
+## 1. Install the right Unity
+
+1. Install **Unity Hub**.
+2. Install **Unity 2020.1.6f1** (Hub > Installs > Install Editor > Archive, or the Unity download archive).
+   Other 2020.x versions will probably work but will re-import and may change files.
+3. In the install dialog, tick the **WebGL Build Support** module.
+   Already installed? Hub > Installs > the gear icon > Add modules > WebGL Build Support.
+
+## 2. Open the project
+
+1. Clone or pull this repository and check out the branch with these changes.
+2. Unity Hub > Open > pick the `CousinJimmy-personal` folder.
+3. The first open takes a while (it builds the `Library` folder).
+
+## 3. Build
+
+**Easy way (menu):**
+
+1. In Unity, choose **Pixelwarp > Build WebGL (Play page)** from the top menu.
+2. Unity switches the platform to WebGL (slow the first time, it re-imports textures), applies the settings above, and builds.
+3. When it finishes, the output folder opens: `Builds/WebGL/CousinJimmy`.
+
+**Command line (no editor window):**
+
+Windows (PowerShell):
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\2020.1.6f1\Editor\Unity.exe" -batchmode -quit `
+  -projectPath "C:\path\to\CousinJimmy-personal" `
+  -executeMethod WebGLBuilder.BuildFromCommandLine -logFile build-webgl.log
+```
+
+macOS:
+```bash
+"/Applications/Unity/Hub/Editor/2020.1.6f1/Unity.app/Contents/MacOS/Unity" -batchmode -quit \
+  -projectPath ~/path/to/CousinJimmy-personal \
+  -executeMethod WebGLBuilder.BuildFromCommandLine -logFile build-webgl.log
+```
+
+The process exits with code 0 on success. Close the Unity editor first, a project can only be open once.
+
+## 4. Test it locally
+
+Opening `index.html` straight from disk does not work, the browser blocks it. Serve the folder instead:
+
+```bash
+cd Builds/WebGL/CousinJimmy
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. Check that:
+
+- The game loads, the terms window can be accepted, and "tap to play" starts level 1.
+- Holding the mouse button aims, and Jimmy shoots when the ring is full.
+- After finishing a level, reloading the page keeps your cash, level and gun progress.
+
+## 5. Put it on the Play page
+
+Upload the whole `Builds/WebGL/CousinJimmy` folder (`index.html`, `Build/`, `TemplateData/`) to the site, for example at `/play/cousin-jimmy/`.
+Then embed it on the Play page:
+
+```html
+<iframe src="/play/cousin-jimmy/index.html"
+        width="540" height="960"
+        style="border:0; max-width:100%; aspect-ratio:9/16; height:auto;"
+        allow="autoplay; fullscreen" loading="lazy"
+        title="Cousin Jimmy"></iframe>
+```
+
+The build is roughly tens of MB, so a "Click to play" cover that loads the iframe on click keeps the page fast.
+
+## Troubleshooting
+
+- **Errors mentioning `Facebook` during the build:** open Facebook > Edit Settings once so the SDK creates its settings, then build again. If it still fails, send the Console output back to the thread.
+- **Pink / missing materials:** make sure the graphics API list for WebGL holds only WebGL 2.0 (the build menu sets this).
+- **"Out of memory" in the browser:** raise `PlayerSettings.WebGL.memorySize` in `Assets/Editor/WebGLBuilder.cs` (currently 256 MB).
+- **Game loads but does not react to keys:** click the game once so the canvas has keyboard focus.
+
+## Files changed for WebGL
+
+- `Assets/Editor/WebGLBuilder.cs`: build menu, command line entry point, and WebGL player settings.
+- `Assets/Plugins/WebGL/WebGLFileSync.jslib`: flushes the save file to IndexedDB.
+- `Assets/Scripts/Global/SDK/FacebookManager.cs`, `GameAnalyticsManager.cs`: disabled on WebGL.
+- `Assets/Scripts/GameManager.cs`: mouse aiming in the browser, browser frame rate, saving between levels.
+- `Assets/Scripts/Global/Managers/Data/DataManager.cs`: calls the save flush.
+- `Assets/Scripts/Global/Managers/GameStartupManager.cs`: browser frame rate.
+- `Assets/Scripts/Global/ConsentWindow.cs`: saves the accepted terms.
+- `GameUiManager.cs`, `SoundManager.cs`: an editor-only import removed.
+- `ProjectSettings/ProjectSettings.asset`: portrait canvas, WebGL 2 only, memory, decompression fallback.

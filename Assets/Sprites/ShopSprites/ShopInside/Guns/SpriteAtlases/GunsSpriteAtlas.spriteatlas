@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!687078895 &4343727234628468602
+SpriteAtlas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: GunsSpriteAtlas
+  m_EditorData:
+    serializedVersion: 2
+    textureSettings:
+      serializedVersion: 2
+      anisoLevel: 1
+      compressionQuality: 50
+      maxTextureSize: 2048
+      textureCompression: 0
+      filterMode: 1
+      generateMipMaps: 0
+      readable: 0
+      crunchedCompression: 0
+      sRGB: 1
+    platformSettings: []
+    packingSettings:
+      serializedVersion: 2
+      padding: 4
+      blockOffset: 1
+      allowAlphaSplitting: 0
+      enableRotation: 0
+      enableTightPacking: 0
+    variantMultiplier: 1
+    packables:
+    - {fileID: 2800000, guid: e9df9f2aa1b7abb41b3c65fcebf163ac, type: 3}
+    - {fileID: 2800000, guid: eaa1c9fa405ef554ba5873a615775bfa, type: 3}
+    - {fileID: 2800000, guid: 79ddf10a50640f84896a0e1e86335c7d, type: 3}
+    totalSpriteSurfaceArea: 786432
+    bindAsDefault: 1
+    isAtlasV2: 0
+    cachedData: {fileID: 0}
+  m_MasterAtlas: {fileID: 0}
+  m_PackedSprites:
+  - {fileID: 21300000, guid: 79ddf10a50640f84896a0e1e86335c7d, type: 3}
+  - {fileID: 21300000, guid: e9df9f2aa1b7abb41b3c65fcebf163ac, type: 3}
+  - {fileID: 21300000, guid: eaa1c9fa405ef554ba5873a615775bfa, type: 3}
+  m_PackedSpriteNamesToIndex:
+  - Gun3
+  - Gun1
+  - Gun2
+  m_Tag: GunsSpriteAtlas
+  m_IsVariant: 0

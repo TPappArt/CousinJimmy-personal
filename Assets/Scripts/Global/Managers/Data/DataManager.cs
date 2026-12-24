@@ -1,0 +1,245 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+public class DataManager : MonoBehaviour
+{
+    private const string SavegameFileName = "GameData_0001.txt";
+    public static DataManager Instance;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    // Defined in Assets/Plugins/WebGL/WebGLFileSync.jslib. Copies the in-memory
+    // file system to the browser's IndexedDB so the save survives a page reload.
+    [DllImport("__Internal")]
+    private static extern void WebGLSyncFiles();
+#endif
+
+    private static void FlushSaveToBrowserStorage()
+    {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        WebGLSyncFiles();
+#endif
+    }
+
+    [Serializable]
+    public class GlobalData
+    {
+        [Header("Game Settings")]
+        public int SoundValue = 1; // 0 = OFF; 1 = ON ;
+        public int MusicValue = 1; // 0 = OFF; 1 = ON ;
+        public int HapticsValue = 1; // 0 = OFF; 1 = ON ;
+        public int BloodValue = 1; // 0 = OFF; 1 = ON ;
+        public int PlayedTutorial = 0;
+        public int LegalTermsAccepted = 0;
+        public int NoAds = 0;
+        public int InterstitialShowCount = 0;
+        public int PurchasesRestored = 0;
+        [Header("Game Data")]
+        public int LevelIndex = 0;
+        public int[] PlayerGunData = new int[5];
+        public int[] PlayerLockedGunsData = new int[5];
+        public float[] PlayerUnlockedGunsProgress = new float[5];
+        public int NextGunToUnlockIndex = 1;
+        public int[] PlayerClothesData = new int[5];
+        public int Currency = 0;
+    }
+
+    [SerializeField] private int maxLevelCount;
+    public GlobalData CurrentGlobalData;
+
+    [HideInInspector] public bool DeletingData = false;
+
+    private void Awake()
+    {
+        if (Instance == null)
+            Instance = this;
+        else
+            Destroy(gameObject);
+
+        DontDestroyOnLoad(gameObject);
+
+        InitDataManager();
+    }
+
+    public void InitDataManager()
+    {
+        DeletingData = false;
+
+        LoadGlobalData();
+
+        CurrentGlobalData.PlayerLockedGunsData[0] = 1;
+    }
+
+    #region Save/Load/Delete Data
+
+    public void SaveGlobalData()
+    {
+        string jsonData = JsonUtility.ToJson(CurrentGlobalData);
+        string jsonEncryptedAndSerialized = DataEncrypter.Encrypt(DataEncrypter.Serialize(jsonData));
+        WriteToFile(jsonEncryptedAndSerialized);
+    }
+
+    private void LoadGlobalData()
+    {
+        string jsonData = ReadFromFile();
+        CurrentGlobalData = new GlobalData();
+        JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
+    }
+
+    private void WriteToFile(string json)
+    {
+        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        FileStream fileStream = new FileStream(path, FileMode.Create);
+
+        using (StreamWriter writer = new StreamWriter(fileStream))
+        {
+            writer.Write(json);
+        }
+
+        FlushSaveToBrowserStorage();
+    }
+
+    private string ReadFromFile()
+    {
+        string path = Application.persistentDataPath + "/" + SavegameFileName;
+        if (File.Exists(path))
+        {
+            using (StreamReader reader = new StreamReader(path))
+            {
+                string json = reader.ReadToEnd();
+                string jsonDecryptedAndDeserialized = DataEncrypter.Deserialize<string>(DataEncrypter.Decrypt(json));
+                return jsonDecryptedAndDeserialized;
+            }
+        }
+        else
+        {
+            Debug.LogWarning("Savegame file not found !");
+            return string.Empty;
+        }
+    }
+
+    public void DeleteAllData()
+    {
+        DeletingData = true;
+
+        //DELETE GLOBAL DATA
+        File.Delete(Application.persistentDataPath + "/" + SavegameFileName);
+        FlushSaveToBrowserStorage();
+
+#if UNITY_EDITOR
+        UnityEditor.AssetDatabase.Refresh();
+#endif
+
+        Destroy(gameObject);
+    }
+
+    #endregion
+
+    public int ReturnGunLockState(int index)
+    {
+        return CurrentGlobalData.PlayerLockedGunsData[index];
+    }
+
+    public bool CheckIfThereIsAnyGunToUnlock()
+    {
+        if (CurrentGlobalData.NextGunToUnlockIndex >= 3)
+            return false;
+
+        return true;
+    }
+
+    public int ReturnNextGunToUnlockIndex()
+    {
+        return CurrentGlobalData.NextGunToUnlockIndex;
+    }
+
+    public float ReturnAndUpdateUnlockGunProgress(float value)
+    {
+        CurrentGlobalData.PlayerUnlockedGunsProgress[CurrentGlobalData.NextGunToUnlockIndex] += value;
+
+        if (CurrentGlobalData.PlayerUnlockedGunsProgress[CurrentGlobalData.NextGunToUnlockIndex] >= 100f)
+        {
+            ++CurrentGlobalData.NextGunToUnlockIndex;
+            CurrentGlobalData.PlayerLockedGunsData[CurrentGlobalData.NextGunToUnlockIndex - 1] = 1;
+            return CurrentGlobalData.PlayerUnlockedGunsProgress[CurrentGlobalData.NextGunToUnlockIndex - 1];
+        }
+
+        return CurrentGlobalData.PlayerUnlockedGunsProgress[CurrentGlobalData.NextGunToUnlockIndex];
+    }
+
+    public void UpdatePlayerDataOfItems(int itemType, int categoryType, int index)
+    {
+        switch (itemType)
+        {
+            case 0:
+                CurrentGlobalData.PlayerGunData[categoryType] = index;
+                break;
+            case 1:
+                CurrentGlobalData.PlayerClothesData[categoryType] = index;
+                break;
+        }
+    }
+
+    public int ReturnPlayerDataIndexOfItems(int itemType, int categoryType)
+    {
+        switch (itemType)
+        {
+            case 0:
+                return CurrentGlobalData.PlayerGunData[categoryType];
+            case 1:
+                return CurrentGlobalData.PlayerClothesData[categoryType];
+        }
+
+        return -1;
+    }
+
+    public int ReturnRealLevelIndex()
+    {
+        return CurrentGlobalData.LevelIndex + 1;
+    }
+
+    //for level loops
+    public int ReturnFakeLevelIndex()
+    {
+        if (CurrentGlobalData.LevelIndex >= maxLevelCount)
+        {
+            return UnityEngine.Random.Range(0, maxLevelCount);
+        }
+        else
+        {
+            return CurrentGlobalData.LevelIndex;
+        }
+    }
+
+    private void OnApplicationQuit()
+    {
+        if (DeletingData == true)
+            return;
+
+        SaveGlobalData();
+    }
+
+    private void OnApplicationFocus(bool focus)
+    {
+        if (DeletingData == true)
+            return;
+
+        if (!focus)
+        {
+            SaveGlobalData();
+        }
+    }
+
+    private void OnApplicationPause(bool pause)
+    {
+        if (DeletingData == true)
+            return;
+
+        if (pause)
+        {
+            SaveGlobalData();
+        }
+    }
+}

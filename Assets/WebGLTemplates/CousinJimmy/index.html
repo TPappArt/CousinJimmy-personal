@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#2b0a35">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <link rel="shortcut icon" href="favicon.ico">
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="unity-canvas" tabindex="1"></canvas>
+      <div id="unity-loading-bar">
+        <img src="logo.webp" alt="Cousin Jimmy" draggable="false">
+        <div id="progress"><div id="progress-full"></div></div>
+      </div>
+    </div>
+    <button id="fullscreen" title="Full screen" aria-label="Full screen"></button>
+    <script>
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}"
+      };
+
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#unity-loading-bar");
+      var progressFull = document.querySelector("#progress-full");
+
+      // Phones have far more pixels than the game needs.
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      }
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          progressFull.style.width = 100 * progress + "%";
+        }).then(function (instance) {
+          loading.style.display = "none";
+          document.querySelector("#fullscreen").onclick = function () { instance.SetFullscreen(1); };
+        }).catch(function (message) { alert(message); });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

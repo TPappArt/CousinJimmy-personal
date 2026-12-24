@@ -1,0 +1,75 @@
+# Builds the browser (WebGL) version of Cousin Jimmy on GitHub, no local Unity needed.
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   UNITY_LICENSE   contents of Unity_lic.ulf from a free Personal license
+#   UNITY_EMAIL     Unity account email
+#   UNITY_PASSWORD  Unity account password
+# Run it from the Actions tab ("Build WebGL" > Run workflow) or by pushing to main.
+# The finished build is attached to the run as "CousinJimmy-WebGL" and published
+# to the gh-pages branch (playable via GitHub Pages once Pages is turned on).
+name: Build WebGL
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: webgl-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-WebGL-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-WebGL-
+
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 2020.1.6f1
+          targetPlatform: WebGL
+          buildName: CousinJimmy
+          buildMethod: WebGLBuilder.BuildForCI
+          allowDirtyBuild: true
+
+      # Without this a returning player's browser can mix cached files of the last build
+      # with files of the new one, and the page crashes.
+      - name: Give each build its own file addresses
+        run: |
+          sudo sed -i -E 's#(/CousinJimmy\.[a-z.]+)"#\1?v=${{ github.sha }}"#' Builds/WebGL/CousinJimmy/index.html
+          grep -c 'v=${{ github.sha }}' Builds/WebGL/CousinJimmy/index.html | grep -qx 4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CousinJimmy-WebGL
+          path: Builds/WebGL/CousinJimmy
+          if-no-files-found: error
+
+      # Keep the latest playable build on the gh-pages branch, so it can be served
+      # by GitHub Pages and copied onto the Pixelwarp Play page.
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: Builds/WebGL/CousinJimmy
+          # Only main goes live. Other branches land on webgl-preview for testing.
+          publish_branch: ${{ github.ref_name == 'main' && 'gh-pages' || 'webgl-preview' }}
+          force_orphan: true
+          commit_message: "WebGL build ${{ github.sha }}"

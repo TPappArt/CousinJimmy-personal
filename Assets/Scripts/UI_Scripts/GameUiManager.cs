@@ -1,0 +1,183 @@
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+public class GameUiManager : MonoBehaviour
+{
+    public static GameUiManager Instance;
+
+    [SerializeField] private GameObject consentWindowObj;
+    [SerializeField] private TextMeshProUGUI currentVersionNumber;
+    [SerializeField] private TextMeshProUGUI currencyText;
+    [SerializeField] private Button tapToPlayButton;
+    [SerializeField] private Button optionsButton;
+    [SerializeField] private GameObject gameStartScreen;
+    [SerializeField] private GameObject gamePlayCanvasObj;
+    [SerializeField] private OptionsPopupScript optionsPanelScript;
+    [SerializeField] private LevelIndicatorUI levelIndicatorScript;
+    [SerializeField] private ShopUiPanel shopUiPanelScript;
+    [SerializeField] private GameWonPanelScript gameWonPanelScript;
+    [SerializeField] private GameGunProgressPanel gameProgressPanelScript;
+    [SerializeField] private GameOverPanelScript gameOverPanelScript;
+    public GameObject BloodScreen;
+    [SerializeField] private GameObject enemyHeadshotTextPrefab;
+    [SerializeField] private TextMeshProUGUI killCountText;
+    [SerializeField] private string[] allKillCountTexts;
+    [Header("Shop")]
+    [SerializeField] private Button[] allShopButtons;
+
+    private int totalStartCurrency = 0;
+    private int totalFinalCurrency = 0;
+    private float animGatheredCurrencyTrans = 0f;
+
+    private void Awake()
+    {
+        Instance = this;
+
+        tapToPlayButton.onClick.AddListener(() => {
+            OnStartGame();
+            GameManager.Instance.OnStartGame();
+        });
+
+        optionsButton.onClick.AddListener(() => {
+            SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
+            optionsPanelScript.OpenWindow();
+        });
+
+        //Shop
+        for (int i = 0; i < allShopButtons.Length; ++i)
+        {
+            int index = i;
+            allShopButtons[i].onClick.AddListener(() => {
+                OnToggleShopPanel(true);
+                shopUiPanelScript.OpenShop(index);
+            });
+        }
+
+        string currentVersionString = string.Empty;
+
+#if UNITY_ANDROID
+        currentVersionString = "v" + Application.version + " (" + GameVersion.Android_BuildNumber.ToString() + ")";
+#elif UNITY_IOS
+        currentVersionString = "v" + Application.version + " (" + GameVersion.iOS_BuildNumber.ToString() + ")";
+#endif
+        currentVersionNumber.text = currentVersionString;
+    }
+
+    private void Start()
+    {
+        totalFinalCurrency = DataManager.Instance.CurrentGlobalData.Currency;
+        OnUpdateCurrencyText();
+
+        if (DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
+            OnWithdrawConsent();
+    }
+
+    private void OnStartGame()
+    {
+        gameStartScreen.SetActive(false);
+        tapToPlayButton.enabled = false;
+
+        levelIndicatorScript.UpdateLevelIndicator(DataManager.Instance.ReturnRealLevelIndex());
+    }
+
+    public void OnGameWon(int gatheredCurrency)
+    {
+        gameWonPanelScript.gameObject.SetActive(true);
+        gameWonPanelScript.OnAnimateCurrency(gatheredCurrency, 0.5f);
+    }
+
+    public void OnGameWonContinueButton()
+    {
+        if(DataManager.Instance.CheckIfThereIsAnyGunToUnlock())
+        {
+            gameProgressPanelScript.gameObject.SetActive(true);
+            gameProgressPanelScript.OnAnimateGunFill();
+            gameWonPanelScript.gameObject.SetActive(false);
+        }
+        else
+        {
+            GameManager.Instance.RestartScene();
+        }
+    }
+
+    public void OnGameOver()
+    {
+        gameOverPanelScript.gameObject.SetActive(true);
+    }
+
+    public void OnToggleShopPanel(bool toggle)
+    {
+        gameStartScreen.SetActive(!toggle);
+        shopUiPanelScript.gameObject.SetActive(toggle);
+
+        if (toggle)
+            CameraManager.Instance.OnClothesCamera();
+        else
+            CameraManager.Instance.OnMenuWinCamera();
+    }
+
+    public void OnAnimateCurrency(int value, float delay)
+    {
+        DataManager.Instance.CurrentGlobalData.Currency += value;
+        StartCoroutine(OnUpdateCurrencyCo(value, delay));
+    }
+
+    private IEnumerator OnUpdateCurrencyCo(int valueToAnimate, float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+
+        animGatheredCurrencyTrans = 0f;
+        totalStartCurrency = totalFinalCurrency;
+
+        while (animGatheredCurrencyTrans < 1f)
+        {
+            totalFinalCurrency = (int)Mathf.Lerp(totalStartCurrency, totalStartCurrency + valueToAnimate, animGatheredCurrencyTrans);
+            animGatheredCurrencyTrans += Time.unscaledDeltaTime * 0.5f;
+            OnUpdateCurrencyText();
+            yield return new WaitForEndOfFrame();
+        }
+
+        totalFinalCurrency = totalStartCurrency + valueToAnimate;
+        DataManager.Instance.CurrentGlobalData.Currency = totalFinalCurrency;
+        OnUpdateCurrencyText();
+
+        yield return null;
+    }
+
+    private void OnUpdateCurrencyText()
+    {
+        currencyText.text = totalFinalCurrency + " <sprite=0>";
+    }
+
+    public void OnPhaseComplete(bool animOut = false)
+    {
+        levelIndicatorScript.UpdatePhaseIndicator(animOut);
+    }
+
+    public void InitHeadshotText(Vector3 pos)
+    {
+        Transform headshotText = Instantiate(enemyHeadshotTextPrefab).transform;
+        headshotText.SetParent(gamePlayCanvasObj.transform);
+        headshotText.SetSiblingIndex(0);
+        headshotText.position = CameraManager.Instance.MainCamera.WorldToScreenPoint(pos + new Vector3(0f, 0.5f, 0f));
+    }
+
+    public void OnKillCountText(int killCount)
+    {
+        killCountText.gameObject.SetActive(false);
+        killCountText.gameObject.SetActive(true);
+
+        if(killCount - 2 < 5)
+            killCountText.text = allKillCountTexts[killCount - 2];
+        else
+            killCountText.text = allKillCountTexts[allKillCountTexts.Length - 1];
+    }
+
+    public void OnWithdrawConsent()
+    {
+        consentWindowObj.SetActive(true);
+    }
+}
