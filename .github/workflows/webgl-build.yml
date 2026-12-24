@@ -3,15 +3,15 @@
 #   UNITY_LICENSE   contents of Unity_lic.ulf from a free Personal license
 #   UNITY_EMAIL     Unity account email
 #   UNITY_PASSWORD  Unity account password
-# Run it from the Actions tab ("Build WebGL" > Run workflow) or by pushing to main.
+# Run it from the Actions tab ("Build WebGL" > Run workflow).
 # The finished build is attached to the run as "CousinJimmy-WebGL" and published
 # to the gh-pages branch (playable via GitHub Pages once Pages is turned on).
 name: Build WebGL
 
 on:
+  # Not on every push: without the three secrets it can only fail. Until they are here, the
+  # cousin-jimmy-build branch of TPappArt/EpicHeist-personal builds the game with its own.
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: write
