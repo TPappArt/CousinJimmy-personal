@@ -125,5 +125,6 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 
 - **Jobs:** `Assets/Scripts/Jobs/JobCatalog.cs`. A job is a list of rooms, and a room is a line of text such as `"E -3 8; K 3 9"` (what, x, z). The comment above the list explains the letters. `JobBuilder.cs` turns it into a level. Keep bystanders at least 3.7 m from a powder keg, and covers at least 1.9 m from the middle.
 - **Guns:** `Assets/Scripts/Guns/Arsenal.cs`. Price, aiming time, burst, pellets, magazine and the rest are one line each.
+- **Trying a job:** add `?job=12` to the page address, with `&gun=6` for a gun and `&auto=1` to let the game aim. Nothing is saved then.
 - **Drinks:** `Assets/Scripts/Hideout/Drinks.cs`.
 - **Models:** `Tools/Models/bar_props.py` makes all scenery and new guns. Run `python3 bar_props.py` to write them to `Assets/Resources/Models/Props`, together with the layout of the speakeasy (`Assets/Resources/Hideout.txt`). `bar_props.py hideout picture.png` draws a preview with Blender's `bpy` module.

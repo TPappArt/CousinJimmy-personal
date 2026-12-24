@@ -18,6 +18,7 @@ public class EnemyScript : HumanScript
 
     private int health = 1, fullHealth = 1;
     private string bossName;
+    private GameObject mark;
     private bool isHidden;
     private Vector3 standingAt;
 
@@ -41,7 +42,7 @@ public class EnemyScript : HumanScript
     {
         IsMarked = true;
         Patience += 1f;
-        GameObject mark = ModelLibrary.Prop("target_mark", transform);
+        mark = ModelLibrary.Prop("target_mark", transform);
         mark.transform.localPosition = Vector3.up * 2.95f;
         mark.transform.localScale = Vector3.one * 1.3f;
         return this;
@@ -138,6 +139,9 @@ public class EnemyScript : HumanScript
 
         if (angerParticle != null)
             angerParticle.SetActive(false);
+
+        if (mark != null)
+            Destroy(mark);
     }
 
     //public void ShootAtTarget(Vector3 posTarget, Transform shootedTransform = null)

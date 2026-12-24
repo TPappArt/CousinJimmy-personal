@@ -57,7 +57,7 @@ public class Hideout : MonoBehaviour
         {
             sunColor = sun.color;
             sunIntensity = sun.intensity;
-            sun.color = new Color(1f, 0.83f, 0.62f);
+            sun.color = new Color(1f, 0.93f, 0.8f);
         }
 
         BuildHome();

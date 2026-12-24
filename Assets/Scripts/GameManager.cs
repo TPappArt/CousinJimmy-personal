@@ -161,7 +161,7 @@ public class GameManager : MonoBehaviour
                 helpFingerObj.alpha = 0f;
                 aimArrowActive = true;
             }
-            Ray ray = AimsByTouch() ? AimWithTouch() : AimWithMouse();
+            Ray ray = Preview.AutoAims ? AimByItself() : AimsByTouch() ? AimWithTouch() : AimWithMouse();
 
             if (Physics.Raycast(ray, out shootHit, Mathf.Infinity, ~ignoreLayerOnFire, QueryTriggerInteraction.Ignore))
             {
@@ -213,8 +213,23 @@ public class GameManager : MonoBehaviour
 #endif
     }
 
+    private Ray AimByItself()
+    {
+        Camera view = CameraManager.Instance.MainCamera;
+        Vector3 target;
+
+        if (!Preview.FindTarget(playerScript.transform.position, out target))
+            target = view.transform.position + Vector3.up;
+
+        aimArrow.position = view.WorldToScreenPoint(target);
+        return new Ray(view.transform.position, target - view.transform.position);
+    }
+
     private static bool IsAimHeld()
     {
+        if (Preview.AutoAims)
+            return true;
+
 #if UNITY_EDITOR || UNITY_STANDALONE || UNITY_WEBGL
         return AimsByTouch() || Input.GetKey(KeyCode.Mouse0);
 #else
@@ -374,6 +389,7 @@ public class GameManager : MonoBehaviour
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 #endif
         GameOver = true;
+        Preview.Report("job " + (JobIndex + 1) + " lost, " + FailReason);
         Hud.Finish(0);
         EmptyGlass();
 
@@ -405,6 +421,8 @@ public class GameManager : MonoBehaviour
             gatheredCurrency *= 2;
 
         Hud.Finish(JobStats.Stars);
+        Preview.Report("job " + (JobIndex + 1) + " won, stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
+            + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
         data.CurrentGlobalData.Drink = Drinks.None;
         data.FinishJob(JobIndex, JobStats.Stars);
         JobCatalog.Picked = -1;

@@ -11,7 +11,9 @@ public class JobHud : MonoBehaviour
     private RectTransform canvas;
     private TextMeshProUGUI goal, ammo, stash, bossName;
     private RectTransform bossBack, bossBar;
+    private GameObject goalPlate, ammoPlate, stashPlate;
     private float bossWidth;
+    private Coroutine goalTimer;
 
     public static JobHud Create()
     {
@@ -25,7 +27,12 @@ public class JobHud : MonoBehaviour
     private void Build(RectTransform root)
     {
         canvas = root;
-        goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(480f, 90f), 34f, BarUi.Gold, "");
+        // Dark plates, because most skies are too pale to read on.
+        goalPlate = BarUi.Box(canvas, middle, new Vector2(0f, 190f), new Vector2(500f, 84f), BarUi.Dark).gameObject;
+        goalPlate.SetActive(false);
+        ammoPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 46f), new Vector2(190f, 44f), BarUi.Dark).gameObject;
+        stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -196f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
+        goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.Gold, "");
         ammo = BarUi.Text(canvas, bottom, new Vector2(0f, 46f), new Vector2(400f, 40f), 24f, BarUi.Cream, "");
         stash = BarUi.Text(canvas, top, new Vector2(0f, -196f), new Vector2(400f, 32f), 21f, BarUi.Gold, "");
 
@@ -40,14 +47,19 @@ public class JobHud : MonoBehaviour
 
     public void ShowGoal(string words)
     {
-        StartCoroutine(ShowGoalCo(words));
+        if (goalTimer != null)
+            StopCoroutine(goalTimer);
+
+        goalTimer = StartCoroutine(ShowGoalCo(words));
     }
 
     private IEnumerator ShowGoalCo(string words)
     {
         goal.text = words;
+        goalPlate.SetActive(true);
         yield return new WaitForSecondsRealtime(2.6f);
         goal.text = "";
+        goalPlate.SetActive(false);
     }
 
     public void ShowAmmo(int left, int size, bool reloading)
@@ -58,6 +70,7 @@ public class JobHud : MonoBehaviour
 
     public void ShowStash(int smashed, int all)
     {
+        stashPlate.SetActive(all > 0);
         stash.text = all == 0 ? "" : "CRATES " + smashed + " / " + all;
     }
 
@@ -72,15 +85,13 @@ public class JobHud : MonoBehaviour
     public void Finish(int stars)
     {
         StopAllCoroutines();
+        goalPlate.SetActive(false);
+        ammoPlate.SetActive(false);
+        stashPlate.SetActive(false);
         goal.text = ammo.text = stash.text = "";
         bossBack.gameObject.SetActive(false);
 
         if (stars > 0)
             BarUi.Stars(canvas, middle, new Vector2(0f, -40f), 92f, stars);
-    }
-
-    public void ShowReason(string words)
-    {
-        goal.text = words;
     }
 }

@@ -77,6 +77,9 @@ public class DataManager : MonoBehaviour
 
     public void SaveGlobalData()
     {
+        if (Preview.IsOn)
+            return;
+
         string jsonData = JsonUtility.ToJson(CurrentGlobalData);
         string jsonEncryptedAndSerialized = DataEncrypter.Encrypt(DataEncrypter.Serialize(jsonData));
         WriteToFile(jsonEncryptedAndSerialized);
@@ -91,6 +94,7 @@ public class DataManager : MonoBehaviour
         // Older saves know fewer guns and no stars.
         Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
         Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
+        Preview.Prepare(CurrentGlobalData);
     }
 
     private void WriteToFile(string json)
