@@ -54,12 +54,12 @@ public static class Preview
     public static bool FindTarget(Vector3 from, out Vector3 target)
     {
         target = Vector3.zero;
-        float best = autoRange;
+        float best = float.MaxValue;
 
         foreach (ShootTarget thing in Object.FindObjectsOfType<ShootTarget>())
         {
             if (!thing.IsBroken && thing.Is != ShootTarget.Kind.Property)
-                Choose(thing, from, thing.GetComponent<Collider>().bounds.center, thing.Is == ShootTarget.Kind.Thrown ? -12f : thing.Strength > 1 ? 30f : 0f, ref best, ref target);
+                Choose(thing, from, thing.GetComponent<Collider>().bounds.center, Hurry(thing), ref best, ref target);
         }
 
         foreach (HumanBodyPartScript part in Object.FindObjectsOfType<HumanBodyPartScript>())
@@ -67,7 +67,7 @@ public static class Preview
             EnemyScript enemy = part.HumanParentScript as EnemyScript;
 
             if (part.isEnemyHead && enemy != null && enemy.IsHostile && !enemy.IsDead)
-                Choose(enemy, from, part.GetComponent<Collider>().bounds.center, 1f, ref best, ref target);
+                Choose(enemy, from, part.GetComponent<Collider>().bounds.center, enemy.SecondsLeft, ref best, ref target);
         }
 
         if (chosen != aimedAt)
@@ -76,19 +76,29 @@ public static class Preview
             thinksUntil = Time.unscaledTime + Read("slow") * 0.1f;
         }
 
-        return best < autoRange && Time.unscaledTime >= thinksUntil;
+        return best < float.MaxValue && Time.unscaledTime >= thinksUntil;
     }
 
-    private static void Choose(Component what, Vector3 from, Vector3 position, float handicap, ref float best, ref Vector3 target)
+    // The one who shoots first comes first, like for a person who looks at the clocks.
+    private static float Hurry(ShootTarget thing)
     {
-        float distance = Vector3.Distance(from, position) + handicap;
+        switch (thing.Is)
+        {
+            case ShootTarget.Kind.Thrown: return -1f;
+            case ShootTarget.Kind.Crate: return 20f;
+            case ShootTarget.Kind.Car: return 30f;
+            default: return 2f;
+        }
+    }
 
+    private static void Choose(Component what, Vector3 from, Vector3 position, float urgency, ref float best, ref Vector3 target)
+    {
         Transform player = GameManager.Instance.RequestPlayerScript().transform;
 
-        if (Vector3.Dot(position - from, player.forward) < 1f || distance >= best)
+        if (Vector3.Dot(position - from, player.forward) < 1f || Vector3.Distance(from, position) > autoRange || urgency >= best)
             return;
 
-        best = distance;
+        best = urgency;
         chosen = what;
         target = position;
     }

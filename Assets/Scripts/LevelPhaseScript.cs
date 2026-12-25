@@ -207,7 +207,7 @@ public class LevelPhaseScript : MonoBehaviour
     // away instead, comes last.
     private void CallWave(int clusterIndex, bool isBackup)
     {
-        const float firstPart = 0.42f, partPerShot = 0.27f; // of the patience
+        const float firstPart = 0.5f, partPerShot = 0.3f; // of the patience
         const int mostShots = 4;                            // a boss would wait forever
         CarIsComing = false;
         List<EnemyScript> wave = new List<EnemyScript>();

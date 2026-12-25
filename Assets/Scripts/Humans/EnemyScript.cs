@@ -25,6 +25,9 @@ public class EnemyScript : HumanScript
     /// <summary>How many shots of the pistol he takes. 0 until somebody decides.</summary>
     public int Toughness { get; private set; }
 
+    /// <summary>Seconds until he shoots, or until the marked man is gone.</summary>
+    public float SecondsLeft { get { return untilShot; } }
+
     /// <summary>Where he stands, also while he still hides.</summary>
     public Vector3 StandsAt { get { return isHidden ? transform.parent.TransformPoint(standingAt) : transform.position; } }
 
