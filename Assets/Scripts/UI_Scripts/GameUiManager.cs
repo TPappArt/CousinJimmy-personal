@@ -114,7 +114,7 @@ public class GameUiManager : MonoBehaviour
     {
         gameStartScreen.SetActive(false);
         hideout.Show(false);
-        CameraManager.Instance.OnClothesCamera();
+        CameraManager.Instance.OnClothesCamera(false);
         OutfitPanel.Open();
     }
 
@@ -197,7 +197,7 @@ public class GameUiManager : MonoBehaviour
         shopUiPanelScript.gameObject.SetActive(toggle);
 
         if (toggle)
-            CameraManager.Instance.OnClothesCamera();
+            CameraManager.Instance.OnClothesCamera(true);
         else
             CameraManager.Instance.OnMenuWinCamera();
     }

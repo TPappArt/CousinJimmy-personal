@@ -23,29 +23,29 @@ public static class Outfits
         public int Glasses;
     }
 
-    // Suit 0 is a jacket (shirt, jacket), 1 a waistcoat (shirt, waistcoat, tie, straps), 2 a long
-    // coat (shirt, coat, tie, waistcoat). Hat 1 is a bowler, 2 a fedora (both: hat, band), 3 a cap
-    // (cap, badge, visor).
+    // Suit 0 is a jacket (jacket, shirt), 1 a waistcoat (waistcoat, shirt, tie, straps), 2 a long
+    // coat (coat, shirt, waistcoat, tie). Hat 1 is a bowler (hat, band), 2 a fedora (band, hat), 3 a
+    // cap (visor, cap, badge).
     public static readonly Outfit[] All =
     {
         new Outfit { Name = "MY OWN MIX", Way = Way.Mine },
-        new Outfit { Name = "SUNDAY SAL", Way = Way.Boss, Need = 4, Suit = 2, SuitColors = "#F4EBD6 #7A1F33 #262A33 #D9A441", Pants = 0, PantsColors = "#4A1522", Shoes = 0, ShoesColors = "#262A33 #F4EBD6", Hat = 1, HatColors = "#7A1F33 #D9A441" },
-        new Outfit { Name = "THE THIRD TWIN", Way = Way.Boss, Need = 9, Suit = 0, SuitColors = "#262A33 #F7F4EC", Pants = 0, PantsColors = "#262A33", Shoes = 0, ShoesColors = "#262A33 #F7F4EC", Hat = 2, HatColors = "#F7F4EC #262A33", Glasses = 1 },
-        new Outfit { Name = "CAPTAIN JIMMY", Way = Way.Boss, Need = 14, Suit = 0, SuitColors = "#F7F4EC #1F3B73", Pants = 0, PantsColors = "#F7F4EC", Shoes = 1, ShoesColors = "#262A33", Hat = 3, HatColors = "#F7F4EC #F2B632 #1F3B73" },
-        new Outfit { Name = "OFFICER NOBODY", Way = Way.Boss, Need = 19, Suit = 1, SuitColors = "#6FA8DC #22335C #262A33 #262A33", Pants = 0, PantsColors = "#22335C", Shoes = 1, ShoesColors = "#262A33", Hat = 3, HatColors = "#22335C #F2B632 #262A33", Glasses = 1 },
-        new Outfit { Name = "SHORT FUSE", Way = Way.Boss, Need = 24, Suit = 1, SuitColors = "#3C4350 #FF7A1F #FF7A1F #FFE14A", Pants = 1, PantsColors = "#3E5C8A #5E3722 #AEB9C5", Shoes = 2, ShoesColors = "#8A5236 #5E3722 #8A5236", HatModel = "hard_hat" },
-        new Outfit { Name = "LORD JAMES", Way = Way.Boss, Need = 29, Suit = 2, SuitColors = "#FFFFFF #262A33 #C9393B #F4EBD6", Pants = 0, PantsColors = "#5B6470", Shoes = 0, ShoesColors = "#262A33 #FFFFFF", HatModel = "hat_top" },
-        new Outfit { Name = "HIGH ROLLER", Way = Way.Boss, Need = 34, Suit = 0, SuitColors = "#F2B632 #6B2FA0", Pants = 0, PantsColors = "#6B2FA0", Shoes = 0, ShoesColors = "#F2B632 #262A33", Hat = 2, HatColors = "#6B2FA0 #F2B632", Glasses = 1 },
-        new Outfit { Name = "KING OF NEW YORK", Way = Way.Boss, Need = 39, Suit = 2, SuitColors = "#FFFFFF #B3202E #F2B632 #F2B632", Pants = 0, PantsColors = "#262A33", Shoes = 2, ShoesColors = "#F2B632 #B3202E #B3202E", HatModel = "crown" },
-        new Outfit { Name = "HO HO HEIST", Way = Way.Case, Suit = 2, SuitColors = "#FFFFFF #D3242F #FFFFFF #D3242F", Pants = 0, PantsColors = "#D3242F", Shoes = 2, ShoesColors = "#262A33 #262A33 #262A33", HatModel = "santa_hat" },
-        new Outfit { Name = "BEACH DAY", Way = Way.Case, Suit = 1, SuitColors = "#FFFFFF #FF8FA8 #3FB8AF #F0D58C", Pants = 0, PantsColors = "#F0D58C", Shoes = 1, ShoesColors = "#B9713A", HatModel = "boater" },
-        new Outfit { Name = "NONNA'S COOK", Way = Way.Case, Suit = 0, SuitColors = "#C9393B #FFFFFF", Pants = 0, PantsColors = "#5B6470", Shoes = 1, ShoesColors = "#262A33", HatModel = "chef_hat" },
-        new Outfit { Name = "LUCK OF THE IRISH", Way = Way.Case, Suit = 2, SuitColors = "#FFFFFF #1F8A4C #F2952E #8FD06A", Pants = 0, PantsColors = "#14603A", Shoes = 0, ShoesColors = "#262A33 #F2B632", HatModel = "hat_lucky" },
-        new Outfit { Name = "LODGE BROTHER", Way = Way.Case, Suit = 0, SuitColors = "#FFFFFF #1E6F78", Pants = 0, PantsColors = "#174D54", Shoes = 0, ShoesColors = "#262A33 #F2B632", HatModel = "fez" },
-        new Outfit { Name = "GREY WOLF", Way = Way.Cash, Need = 800, Suit = 0, SuitColors = "#F7F4EC #6E7783", Pants = 0, PantsColors = "#6E7783", Shoes = 1, ShoesColors = "#262A33", Hat = 2, HatColors = "#6E7783 #262A33" },
-        new Outfit { Name = "BLUE MONDAY", Way = Way.Cash, Need = 2000, Suit = 2, SuitColors = "#FFFFFF #2F6FB5 #F2B632 #9CCBF0", Pants = 0, PantsColors = "#1F4A80", Shoes = 0, ShoesColors = "#FFFFFF #1F4A80", Hat = 1, HatColors = "#2F6FB5 #FFFFFF" },
-        new Outfit { Name = "SOLID GOLD", Way = Way.Cash, Need = 6000, Suit = 0, SuitColors = "#F7F4EC #F2B632", Pants = 0, PantsColors = "#F2B632", Shoes = 0, ShoesColors = "#F2B632 #F7F4EC", HatModel = "hat_top_white", Glasses = 1 },
-        new Outfit { Name = "THE GHOST", Way = Way.Stars, Need = 40, Suit = 2, SuitColors = "#DDE3EA #FFFFFF #AEB9C5 #DDE3EA", Pants = 0, PantsColors = "#FFFFFF", Shoes = 1, ShoesColors = "#DDE3EA", Hat = 2, HatColors = "#FFFFFF #AEB9C5" },
+        new Outfit { Name = "SUNDAY SAL", Way = Way.Boss, Need = 4, Suit = 2, SuitColors = "#7A1F33 #F4EBD6 #D9A441 #262A33", Pants = 0, PantsColors = "#4A1522", Shoes = 0, ShoesColors = "#262A33 #F4EBD6", Hat = 1, HatColors = "#7A1F33 #D9A441" },
+        new Outfit { Name = "THE THIRD TWIN", Way = Way.Boss, Need = 9, Suit = 0, SuitColors = "#F7F4EC #262A33", Pants = 0, PantsColors = "#262A33", Shoes = 0, ShoesColors = "#262A33 #F7F4EC", Hat = 2, HatColors = "#262A33 #F7F4EC", Glasses = 1 },
+        new Outfit { Name = "CAPTAIN JIMMY", Way = Way.Boss, Need = 14, Suit = 0, SuitColors = "#1F3B73 #F7F4EC", Pants = 0, PantsColors = "#F7F4EC", Shoes = 1, ShoesColors = "#262A33", Hat = 3, HatColors = "#1F3B73 #F7F4EC #F2B632" },
+        new Outfit { Name = "OFFICER NOBODY", Way = Way.Boss, Need = 19, Suit = 1, SuitColors = "#22335C #6FA8DC #262A33 #262A33", Pants = 0, PantsColors = "#22335C", Shoes = 1, ShoesColors = "#262A33", Hat = 3, HatColors = "#262A33 #22335C #F2B632", Glasses = 1 },
+        new Outfit { Name = "SHORT FUSE", Way = Way.Boss, Need = 24, Suit = 1, SuitColors = "#FF7A1F #3C4350 #FF7A1F #FFE14A", Pants = 1, PantsColors = "#3E5C8A #AEB9C5 #5E3722", Shoes = 2, ShoesColors = "#8A5236 #8A5236", HatModel = "hard_hat" },
+        new Outfit { Name = "LORD JAMES", Way = Way.Boss, Need = 29, Suit = 2, SuitColors = "#262A33 #FFFFFF #F4EBD6 #C9393B", Pants = 0, PantsColors = "#5B6470", Shoes = 0, ShoesColors = "#262A33 #FFFFFF", HatModel = "hat_top" },
+        new Outfit { Name = "HIGH ROLLER", Way = Way.Boss, Need = 34, Suit = 0, SuitColors = "#6B2FA0 #F2B632", Pants = 0, PantsColors = "#6B2FA0", Shoes = 0, ShoesColors = "#F2B632 #262A33", Hat = 2, HatColors = "#F2B632 #6B2FA0", Glasses = 1 },
+        new Outfit { Name = "KING OF NEW YORK", Way = Way.Boss, Need = 39, Suit = 2, SuitColors = "#B3202E #FFFFFF #F2B632 #F2B632", Pants = 0, PantsColors = "#262A33", Shoes = 2, ShoesColors = "#B3202E #F2B632", HatModel = "crown" },
+        new Outfit { Name = "HO HO HEIST", Way = Way.Case, Suit = 2, SuitColors = "#D3242F #FFFFFF #D3242F #FFFFFF", Pants = 0, PantsColors = "#D3242F", Shoes = 2, ShoesColors = "#262A33 #262A33", HatModel = "santa_hat" },
+        new Outfit { Name = "BEACH DAY", Way = Way.Case, Suit = 1, SuitColors = "#FF8FA8 #FFFFFF #3FB8AF #F0D58C", Pants = 0, PantsColors = "#F0D58C", Shoes = 1, ShoesColors = "#B9713A", HatModel = "boater" },
+        new Outfit { Name = "NONNA'S COOK", Way = Way.Case, Suit = 0, SuitColors = "#FFFFFF #C9393B", Pants = 0, PantsColors = "#5B6470", Shoes = 1, ShoesColors = "#262A33", HatModel = "chef_hat" },
+        new Outfit { Name = "LUCK OF THE IRISH", Way = Way.Case, Suit = 2, SuitColors = "#1F8A4C #FFFFFF #8FD06A #F2952E", Pants = 0, PantsColors = "#14603A", Shoes = 0, ShoesColors = "#262A33 #F2B632", HatModel = "hat_lucky" },
+        new Outfit { Name = "LODGE BROTHER", Way = Way.Case, Suit = 0, SuitColors = "#1E6F78 #FFFFFF", Pants = 0, PantsColors = "#174D54", Shoes = 0, ShoesColors = "#262A33 #F2B632", HatModel = "fez" },
+        new Outfit { Name = "GREY WOLF", Way = Way.Cash, Need = 800, Suit = 0, SuitColors = "#6E7783 #F7F4EC", Pants = 0, PantsColors = "#6E7783", Shoes = 1, ShoesColors = "#262A33", Hat = 2, HatColors = "#262A33 #6E7783" },
+        new Outfit { Name = "BLUE MONDAY", Way = Way.Cash, Need = 2000, Suit = 2, SuitColors = "#2F6FB5 #FFFFFF #9CCBF0 #F2B632", Pants = 0, PantsColors = "#1F4A80", Shoes = 0, ShoesColors = "#FFFFFF #1F4A80", Hat = 1, HatColors = "#2F6FB5 #FFFFFF" },
+        new Outfit { Name = "SOLID GOLD", Way = Way.Cash, Need = 6000, Suit = 0, SuitColors = "#F2B632 #F7F4EC", Pants = 0, PantsColors = "#F2B632", Shoes = 0, ShoesColors = "#F2B632 #F7F4EC", HatModel = "hat_top_white", Glasses = 1 },
+        new Outfit { Name = "THE GHOST", Way = Way.Stars, Need = 40, Suit = 2, SuitColors = "#FFFFFF #DDE3EA #DDE3EA #AEB9C5", Pants = 0, PantsColors = "#FFFFFF", Shoes = 1, ShoesColors = "#DDE3EA", Hat = 2, HatColors = "#AEB9C5 #FFFFFF" },
     };
 
     /// <summary>What was won in this job, for the page after it.</summary>

@@ -18,6 +18,7 @@ public class CameraManager : MonoBehaviour
 
     private const float sceneView = 60f;                        // degrees, from top to bottom
     private const float fightWidth = 0.36f, menuWidth = 0.32f;  // half of what is in view, one metre ahead
+    private const float shopLook = -1.54f, outfitLook = -0.55f; // metres above the chest
     private float fittedAspect;
 
     private void Awake()
@@ -75,8 +76,11 @@ public class CameraManager : MonoBehaviour
         OnChangeCameraPriority(CameraType.GameplayCamera);
     }
 
-    public void OnClothesCamera()
+    /// <summary>In the shop Jimmy stands high up, above the shelves. The outfits need less room.</summary>
+    public void OnClothesCamera(bool isShop)
     {
+        CinemachineComposer composer = ReturnCameraByType(CameraType.ClothesCamera).GetCinemachineComponent<CinemachineComposer>();
+        composer.m_TrackedObjectOffset.y = isShop ? shopLook : outfitLook;
         OnChangeCameraPriority(CameraType.ClothesCamera);
     }
 

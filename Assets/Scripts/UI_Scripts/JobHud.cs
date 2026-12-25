@@ -39,13 +39,14 @@ public class JobHud : MonoBehaviour
         dodge.gameObject.SetActive(false);
 
         // Dark plates, because most skies are too pale to read on.
-        goalPlate = BarUi.Box(canvas, middle, new Vector2(0f, 190f), new Vector2(500f, 84f), BarUi.Dark).gameObject;
+        // Down here it covers no clock, and leaves room for the dodge button.
+        goalPlate = BarUi.Box(canvas, new Vector2(0f, 0f), new Vector2(176f, 112f), new Vector2(330f, 84f), BarUi.Dark).gameObject;
         goalPlate.SetActive(false);
         stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -226f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
         pointsPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 42f), new Vector2(190f, 36f), BarUi.Dark).gameObject;
         points = BarUi.Text(pointsPlate.transform, middle, Vector2.zero, new Vector2(176f, 30f), 18f, BarUi.White, "");
         pointsPlate.SetActive(false);
-        goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.White, "");
+        goal = BarUi.Text(canvas, new Vector2(0f, 0f), new Vector2(176f, 112f), new Vector2(306f, 74f), 26f, BarUi.White, "");
         stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.White, "");
 
         bossBack = BarUi.Box(canvas, top, new Vector2(0f, -236f), new Vector2(360f, 26f), BarUi.Dark).rectTransform;

@@ -21,10 +21,10 @@ public class OutfitPanel : MonoBehaviour
         jimmy = GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>();
         index = Outfits.Current;
 
-        RectTransform head = BarUi.Box(transform, top, new Vector2(0f, -56f), new Vector2(330f, 76f), BarUi.Dark).rectTransform;
-        BarUi.Text(head, middle, new Vector2(0f, 12f), new Vector2(300f, 40f), 32f, BarUi.White, "OUTFITS");
-        count = BarUi.Text(head, middle, new Vector2(0f, -21f), new Vector2(300f, 24f), 17f, BarUi.White, "");
-        BarUi.Button(transform, new Vector2(1f, 1f), new Vector2(-46f, -56f), new Vector2(60f, 60f), BarUi.Red, "X", 26f, Close);
+        RectTransform head = BarUi.Box(transform, new Vector2(0f, 1f), new Vector2(158f, -56f), new Vector2(280f, 76f), BarUi.Dark).rectTransform;
+        BarUi.Text(head, middle, new Vector2(0f, 12f), new Vector2(260f, 40f), 32f, BarUi.White, "OUTFITS");
+        count = BarUi.Text(head, middle, new Vector2(0f, -21f), new Vector2(260f, 24f), 17f, BarUi.White, "");
+        BarUi.Button(transform, new Vector2(1f, 1f), new Vector2(-48f, -138f), new Vector2(64f, 64f), BarUi.Red, "X", 26f, Close);
         BarUi.Button(transform, left, new Vector2(48f, 20f), new Vector2(68f, 96f), BarUi.Red, "<", 38f, () => Turn(-1));
         BarUi.Button(transform, right, new Vector2(-48f, 20f), new Vector2(68f, 96f), BarUi.Red, ">", 38f, () => Turn(1));
         card = BarUi.Box(transform, bottom, new Vector2(0f, 134f), new Vector2(480f, 212f), BarUi.Dark).rectTransform;

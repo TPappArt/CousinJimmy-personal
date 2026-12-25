@@ -118,8 +118,10 @@ def preview(path, man):
 
     def put(name, colors, x, z):
         mesh = keep[name][0].copy()
-        for i in range(len(mesh.materials)):
-            mesh.materials[i] = r.material(colors[min(i, len(colors) - 1)])
+        # Unity counts the materials in the order in which the faces use them.
+        order = list(dict.fromkeys(p.material_index for p in mesh.polygons))
+        for n, i in enumerate(order):
+            mesh.materials[i] = r.material(colors[min(n, len(colors) - 1)])
         o = bpy.data.objects.new(name, mesh)
         o.matrix_world = keep[name][1]
         o.location.x += x

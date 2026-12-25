@@ -21,7 +21,7 @@ public class NewOutfitPage : MonoBehaviour
     private void Build()
     {
         jimmy = GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>();
-        CameraManager.Instance.OnClothesCamera();
+        CameraManager.Instance.OnClothesCamera(false);
         card = BarUi.Box(transform, bottom, new Vector2(0f, 134f), new Vector2(480f, 212f), BarUi.Dark).rectTransform;
         Fill();
     }

@@ -208,7 +208,7 @@ public class LevelPhaseScript : MonoBehaviour
     // away instead, comes last.
     private void CallWave(int clusterIndex, bool isBackup)
     {
-        const float firstPart = 0.2f, partPerMan = 0.25f, partPerShot = 0.18f; // of the patience
+        const float firstPart = 0.24f, partPerMan = 0.3f, partPerShot = 0.22f, longest = 1.5f; // of the patience
         const int mostShots = 4;                            // a boss would wait forever
         CarIsComing = false;
         List<EnemyScript> wave = new List<EnemyScript>();
@@ -227,6 +227,10 @@ public class LevelPhaseScript : MonoBehaviour
         int throwers = 0;
         float parts = isBackup || builtClusters == null ? 0f : builtClusters[clusterIndex].Stash.Length * partPerShot * 0.5f;
 
+        // Time for the prize too.
+        if (!isBackup && prizes.ContainsKey(clusterIndex))
+            parts += partPerMan;
+
         foreach (EnemyScript enemy in wave)
         {
             // The first thrower throws at once, the next one when that should have been shot.
@@ -239,7 +243,7 @@ public class LevelPhaseScript : MonoBehaviour
             parts += partPerMan + partPerShot * (Mathf.Min(enemy.Toughness, mostShots) - 1);
 
             if (!enemy.IsThrower)
-                enemy.SetClock(enemy.Patience * (firstPart + parts) * Preview.Pace);
+                enemy.SetClock(enemy.Patience * Mathf.Min(firstPart + parts, longest) * Preview.Pace);
             enemy.IsHostile = true;
         }
 
