@@ -124,7 +124,7 @@ public class GameManager : MonoBehaviour
     // Fills the ring while the crosshair is on something worth shooting.
     private static bool IsTarget(RaycastHit hit)
     {
-        return hit.transform.tag == "Human" || hit.collider.GetComponent<ShootTarget>() != null;
+        return hit.transform.tag == "Human" || hit.transform.tag == "BreakableItem" || hit.collider.GetComponent<ShootTarget>() != null;
     }
 
     private void Fire()
@@ -249,7 +249,9 @@ public class GameManager : MonoBehaviour
         HumanBodyPartScript part = near.collider.GetComponent<HumanBodyPartScript>();
         bool isEnemy = part != null && part.HumanParentScript is EnemyScript;
 
-        if (!isEnemy && near.collider.GetComponent<ShootTarget>() == null)
+        ShootTarget thing = near.collider.GetComponent<ShootTarget>();
+
+        if (!isEnemy && (thing == null || thing.Is == ShootTarget.Kind.Property))
             return false;
 
         shootHit = near;
@@ -356,7 +358,15 @@ public class GameManager : MonoBehaviour
         foreach (LevelPhaseScript phase in allLevelPhases)
             stashCount += phase.CountStash();
 
+        int count = 0;
+
+        foreach (LevelPhaseScript phase in allLevelPhases)
+            phase.Toughen(JobCatalog.All[JobIndex].Muscle, ref count);
+
         Hud.ShowStash(0, stashCount);
+        Blueprints.StartJob();
+        HideBlueprint();
+        ShowPoints();
         Reload();
         OnPlayerFollowEntryPath();
 
@@ -425,11 +435,45 @@ public class GameManager : MonoBehaviour
         OnGameEnded(false);
     }
 
-    public void OnTargetBroken(bool isKeg)
+    // One of the fights has it, if it is time for one.
+    private void HideBlueprint()
     {
-        gatheredCurrency += isKeg ? 5 : 15;
+        int gun = Blueprints.OnMap();
 
-        if (isKeg)
+        if (gun == 0)
+            return;
+
+        LevelPhaseScript phase = allLevelPhases[Random.Range(0, allLevelPhases.Length)];
+        phase.PlaceBlueprint(Random.Range(0, phase.ClusterCount), gun);
+    }
+
+    public void ShowPoints()
+    {
+        if (Hud != null)
+            Hud.ShowPoints(Blueprints.IsAnyCollecting ? Blueprints.Earned : -1);
+    }
+
+    /// <summary>Somebody had to jump out of the way.</summary>
+    public void OnEnemyDodged()
+    {
+        Blueprints.Earn(Blueprints.ForDodge);
+        ShowPoints();
+    }
+
+    public void OnTargetBroken(ShootTarget target)
+    {
+        if (target.Is == ShootTarget.Kind.Blueprint)
+        {
+            Blueprints.Find(target.Points);
+            Hud.ShowGoal("Blueprint found:\n" + Arsenal.All[target.Points].Name + "!");
+            return;
+        }
+
+        Blueprints.Earn(target.Points);
+        ShowPoints();
+        gatheredCurrency += target.Is == ShootTarget.Kind.Crate ? 15 : 5;
+
+        if (target.Is != ShootTarget.Kind.Crate)
             return;
 
         ++stashSmashed;
@@ -471,6 +515,7 @@ public class GameManager : MonoBehaviour
         GameOver = true;
         Preview.Report("job " + (JobIndex + 1) + " lost, " + FailReason);
         Hud.Finish(0);
+        Blueprints.EndJob(false);
         EmptyGlass();
 
         helpFingerObj.alpha = 0f;
@@ -502,9 +547,14 @@ public class GameManager : MonoBehaviour
 
         Hud.Finish(JobStats.Stars);
         Preview.Report("job " + (JobIndex + 1) + " won, stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
-            + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
+            + ", points " + Blueprints.Earned + ", blueprint " + Blueprints.FoundNow + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
         data.CurrentGlobalData.Drink = Drinks.None;
         data.FinishJob(JobIndex, JobStats.Stars);
+        Blueprints.EndJob(true);
+
+        if (JobStats.FirstTime)
+            Comic.Prepare(StoryCatalog.ComicAfter(JobIndex));
+
         JobCatalog.Picked = -1;
         GameUiManager.Instance.OnGameWon(gatheredCurrency);
         //FacebookManager.Instance.LogLevelWonEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
@@ -564,6 +614,9 @@ public class GameManager : MonoBehaviour
             OnPlayerSlowMo(true, allLevelPhases[currentPhaseIndex].SlowTimeOf(currentClusterIndex), 2f);
 
         allLevelPhases[currentPhaseIndex].OnEnemiesHostile(currentClusterIndex);
+
+        if (allLevelPhases[currentPhaseIndex].HasBlueprint(currentClusterIndex))
+            Hud.ShowGoal("A blueprint! Shoot it!");
     }
 
     public void OnEnemyKill(EnemyScript enemy)
@@ -572,6 +625,8 @@ public class GameManager : MonoBehaviour
             OnPlayerSlowMo(true, 1f, 2f);
 
         gatheredCurrency += enemy.IsBoss ? 60 : 10;
+        Blueprints.Earn(enemy.Points);
+        ShowPoints();
         ++JobStats.Kills;
 
         ++enemyKillCount;

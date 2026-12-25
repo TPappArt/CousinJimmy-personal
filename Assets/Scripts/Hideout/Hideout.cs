@@ -12,6 +12,7 @@ public class Hideout : MonoBehaviour
 
     private RectTransform home;
     private BarPanels panels;
+    private GameObject newBlueprint;
     private TextMeshProUGUI jobTitle, jobNote, drinkNote;
     private Light sun;
     private Color sunColor;
@@ -74,7 +75,7 @@ public class Hideout : MonoBehaviour
         jobNote = BarUi.Text(card, top, new Vector2(0f, -60f), new Vector2(410f, 26f), 17f, BarUi.White, "");
         drinkNote = BarUi.Text(card, top, new Vector2(0f, -84f), new Vector2(410f, 22f), 15f, BarUi.White, "");
 
-        BarUi.Button(home, bottom, new Vector2(0f, 166f), new Vector2(300f, 70f), BarUi.Red, "START THE JOB", 30f, StartJob);
+        BarUi.Button(home, bottom, new Vector2(0f, 166f), new Vector2(300f, 70f), BarUi.Red, "START THE JOB", 30f, AskForJob);
 
         string[] labels = { "JOBS", "GUNS", "DRINKS", "CLOTHES" };
         Color[] colors = { BarUi.Wood, BarUi.Wood, BarUi.Wood, BarUi.Wood };
@@ -84,6 +85,10 @@ public class Hideout : MonoBehaviour
             int index = i;
             BarUi.Button(home, bottom, new Vector2((i - 1.5f) * 128f, 72f), new Vector2(118f, 72f), colors[i], labels[i], 21f, () => Open(index));
         }
+
+        // Shines over GUNS while a blueprint waits for somebody to work on it.
+        newBlueprint = BarUi.Box(home, bottom, new Vector2(-64f, 116f), new Vector2(112f, 26f), new Color(0.16f, 0.33f, 0.56f)).gameObject;
+        BarUi.Text(newBlueprint.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 22f), 14f, BarUi.White, "BLUEPRINT!");
     }
 
     private void Open(int index)
@@ -92,6 +97,22 @@ public class Hideout : MonoBehaviour
             GameUiManager.Instance.OpenClothes();
         else
             panels.Open((BarPanels.Kind)index);
+    }
+
+    // The first time, somebody says what it is about.
+    private void AskForJob()
+    {
+        DataManager.GlobalData data = DataManager.Instance.CurrentGlobalData;
+        int job = GameManager.Instance.JobIndex;
+
+        if (job < data.StoryRead)
+        {
+            StartJob();
+            return;
+        }
+
+        data.StoryRead = job + 1;
+        StoryCard.Show(StoryCatalog.Before(job), StartJob);
     }
 
     public void StartJob()
@@ -121,6 +142,7 @@ public class Hideout : MonoBehaviour
         jobTitle.text = "JOB " + (index + 1) + ": " + job.Name.ToUpperInvariant();
         jobNote.text = JobCatalog.Title(job.Type) + "  -  " + JobCatalog.Goal(job.Type);
         drinkNote.text = Arsenal.Current.Name + (Drinks.Current == Drinks.None ? "" : " and one " + Drinks.All[Drinks.Current].Name);
+        newBlueprint.SetActive(Blueprints.IsOneWaiting);
         GameUiManager.Instance.ShowSavedCurrency();
     }
 

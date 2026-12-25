@@ -19,3 +19,16 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 #fullscreen:hover { background: rgba(255, 255, 255, .25); }
 @media (min-aspect-ratio: 1/1) { #fullscreen { display: block; } }
 
+/* The comic. --u is one of 540 parts of the width of the page; comic.js sets it. */
+#comic { position: absolute; inset: 0; z-index: 2; overflow: hidden; cursor: pointer; background: #f6efdc radial-gradient(circle, rgba(60, 35, 20, .1) 1.4px, transparent 1.8px) 0 0 / 11px 11px; transition: opacity .35s; }
+#comic[hidden] { display: none; }
+.page { position: absolute; inset: 0; transform-origin: 0 50%; }
+.page.turned { transform: perspective(1500px) rotateY(-100deg); transition: transform .5s cubic-bezier(.6, 0, .9, .5); }
+.panel { position: absolute; will-change: transform, opacity; opacity: 0; }
+.panel .frame, .panel .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.panel .frame { background: #16161d; }
+.panel.final { filter: drop-shadow(0 calc(10 * var(--u)) calc(18 * var(--u)) rgba(25, 12, 6, .65)); }
+.word { position: absolute; transform: translate(-50%, -50%); }
+.word img { display: block; width: calc(var(--w) * var(--u)); opacity: 0; }
+.shade { position: absolute; inset: 0; background: rgba(30, 16, 10, .55); opacity: 0; transition: opacity .4s; }
+#skip { position: absolute; right: 3%; bottom: 1.6%; z-index: 5; padding: 8px 16px; border: 3px solid #16161d; border-radius: 18px; background: #fff; color: #16161d; font: 800 15px/1 system-ui, sans-serif; cursor: pointer; }

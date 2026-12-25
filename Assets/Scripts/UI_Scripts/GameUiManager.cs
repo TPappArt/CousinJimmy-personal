@@ -19,7 +19,6 @@ public class GameUiManager : MonoBehaviour
     [SerializeField] private LevelIndicatorUI levelIndicatorScript;
     [SerializeField] private ShopUiPanel shopUiPanelScript;
     [SerializeField] private GameWonPanelScript gameWonPanelScript;
-    [SerializeField] private GameGunProgressPanel gameProgressPanelScript;
     [SerializeField] private GameOverPanelScript gameOverPanelScript;
     public GameObject BloodScreen;
     [SerializeField] private GameObject enemyHeadshotTextPrefab;
@@ -75,6 +74,16 @@ public class GameUiManager : MonoBehaviour
 
         if (DataManager.Instance.CurrentGlobalData.LegalTermsAccepted == 0)
             OnWithdrawConsent();
+
+        if (DataManager.Instance.CurrentGlobalData.IntroSeen == 0 && !Preview.IsOn)
+            StartCoroutine(ShowIntro());
+    }
+
+    private IEnumerator ShowIntro()
+    {
+        yield return Comic.Play("intro");
+        DataManager.Instance.CurrentGlobalData.IntroSeen = 1;
+        DataManager.Instance.SaveGlobalData();
     }
 
     // The bar has its own buttons, so the ones of the old start screen go.
@@ -130,16 +139,23 @@ public class GameUiManager : MonoBehaviour
     {
         GameManager.Instance.Hud.gameObject.SetActive(false);
 
-        if(JobStats.FirstTime && DataManager.Instance.CheckIfThereIsAnyGunToUnlock())
-        {
-            gameProgressPanelScript.gameObject.SetActive(true);
-            gameProgressPanelScript.OnAnimateGunFill();
-            gameWonPanelScript.gameObject.SetActive(false);
-        }
-        else
-        {
-            GameManager.Instance.RestartScene();
-        }
+        gameWonPanelScript.gameObject.SetActive(false);
+
+        if (!BlueprintPage.Show(Blueprints.WorkedOn, LeaveJob))
+            LeaveJob();
+    }
+
+    private void LeaveJob()
+    {
+        StartCoroutine(LeaveJobCo());
+    }
+
+    private IEnumerator LeaveJobCo()
+    {
+        if (JobStats.FirstTime)
+            yield return Comic.Play(StoryCatalog.ComicAfter(GameManager.Instance.JobIndex));
+
+        GameManager.Instance.RestartScene();
     }
 
     public void OnGameOver()

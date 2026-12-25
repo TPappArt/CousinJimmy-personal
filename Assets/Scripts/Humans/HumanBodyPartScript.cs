@@ -16,7 +16,10 @@ public class HumanBodyPartScript : MonoBehaviour
                 return;
 
             if (isEnemyHead)
+            {
                 ++JobStats.Headshots;
+                Blueprints.Earn(Blueprints.ForHeadshot);
+            }
 
             HumanParentScript.OnDeath();
         }

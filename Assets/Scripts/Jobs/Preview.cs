@@ -4,6 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Trying out any job in the browser: ?job=12 at the end of the page address opens job 12 with
 /// a full purse, &amp;gun=6 puts a gun in Jimmy's hand and &amp;auto=1 lets the game aim by itself.
+/// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
 public static class Preview
@@ -12,6 +13,9 @@ public static class Preview
 
     public static readonly bool IsOn = Read("job") > 0;
     public static readonly bool AutoAims = IsOn && Read("auto") > 0;
+
+    /// <summary>The gun whose blueprint has to turn up, or 0.</summary>
+    public static int Blueprint { get { return IsOn ? Mathf.Clamp(Read("bp") - 1, 0, Arsenal.All.Length - 1) : 0; } }
 
     public static void Prepare(DataManager.GlobalData data)
     {
@@ -22,6 +26,16 @@ public static class Preview
         data.Currency = 5000;
         data.LegalTermsAccepted = 1;
         data.PlayerGunData[0] = Mathf.Clamp(Read("gun") - 1, 0, Arsenal.All.Length - 1);
+        data.StoryRead = Read("story") > 0 ? 0 : JobCatalog.Count;
+
+        if (Blueprint == 0)
+            return;
+
+        int other = Blueprint == 2 ? 1 : 2;
+        data.NextBlueprint = 1;
+        data.Blueprints[other] = 1;
+        data.BlueprintPoints[other] = Arsenal.All[other].Points - 60;
+        data.Collecting = new[] { other };
     }
 
     public static void Report(string message)
@@ -38,8 +52,8 @@ public static class Preview
 
         foreach (ShootTarget thing in Object.FindObjectsOfType<ShootTarget>())
         {
-            if (!thing.IsBroken)
-                Choose(from, thing.transform.position + Vector3.up * 0.5f, 0f, ref best, ref target);
+            if (!thing.IsBroken && thing.Is != ShootTarget.Kind.Property)
+                Choose(from, thing.GetComponent<Collider>().bounds.center, 0f, ref best, ref target);
         }
 
         foreach (HumanBodyPartScript part in Object.FindObjectsOfType<HumanBodyPartScript>())

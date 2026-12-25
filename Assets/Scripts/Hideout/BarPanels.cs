@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 
@@ -6,7 +7,9 @@ public class BarPanels : MonoBehaviour
 {
     public enum Kind { Jobs, Guns, Drinks }
 
-    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f);
+    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f), bottom = new Vector2(0.5f, 0f);
+
+    private static readonly Color Paper = new Color(0.16f, 0.33f, 0.56f);
 
     private Hideout hideout;
     private RectTransform canvas;
@@ -85,6 +88,7 @@ public class BarPanels : MonoBehaviour
     private void FillJobs()
     {
         title.text = "JOB BOARD";
+        cash.text = "NONNA'S RECIPE: " + StoryCatalog.Pages + " OF " + JobCatalog.Chapters.Length + " PAGES";
         JobCatalog.Chapter chapter = JobCatalog.Chapters[page];
         RectTransform head = Row(0, 64f, ModelLibrary.ParseColor(chapter.Trim));
         BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.White, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
@@ -94,6 +98,14 @@ public class BarPanels : MonoBehaviour
 
         if (page < JobCatalog.Chapters.Length - 1)
             BarUi.Button(head, right, new Vector2(-38f, 0f), new Vector2(56f, 48f), BarUi.Red, ">", 28f, () => Turn(1));
+
+        string comic = page == 0 ? "intro" : StoryCatalog.ComicOf(page);
+
+        if (comic != null)
+            BarUi.Button(content, bottom, new Vector2(page == 0 ? -118f : 0f, 26f), new Vector2(220f, 40f), BarUi.Wood, "WATCH TRAILER", 17f, () => StartCoroutine(Watch(comic)));
+
+        if (page == 0 && StoryCatalog.ComicOf(0) != null)
+            BarUi.Button(content, bottom, new Vector2(118f, 26f), new Vector2(220f, 40f), BarUi.Wood, "FAT SAL TRAILER", 17f, () => StartCoroutine(Watch(StoryCatalog.ComicOf(0))));
 
         for (int i = 0; i < JobCatalog.JobsPerChapter; ++i)
         {
@@ -117,6 +129,11 @@ public class BarPanels : MonoBehaviour
         }
     }
 
+    private IEnumerator Watch(string comic)
+    {
+        yield return Comic.Play(comic);
+    }
+
     private void Turn(int by)
     {
         page += by;
@@ -132,27 +149,55 @@ public class BarPanels : MonoBehaviour
     private void FillGuns()
     {
         title.text = "GUN CABINET";
+        cash.text = "WORKING ON " + Blueprints.Collecting.Length + " OF " + Blueprints.AtOnce + " BLUEPRINTS";
         int current = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
 
         for (int i = 0; i < Arsenal.All.Length; ++i)
         {
             int index = i;
             Arsenal.Gun gun = Arsenal.All[i];
-            bool owned = Arsenal.Owns(i);
-            RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : BarUi.Grey);
+            bool owned = Arsenal.Owns(i), found = Blueprints.IsFound(i);
+            RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : found ? Paper : BarUi.Grey);
             Label(row, 22f, 320f, 30f, 22f, BarUi.White, gun.Name);
             Label(row, -2f, 330f, 20f, 14f, BarUi.White, gun.Note);
-            Label(row, -25f, 330f, 20f, 13f, BarUi.White, Arsenal.Feel(gun) + "   Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
+
+            if (owned || !found)
+                Label(row, -25f, 330f, 20f, 13f, BarUi.White, Arsenal.Feel(gun) + "   Power " + Arsenal.Power(gun) + "   Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine);
 
             if (i == current)
                 BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "IN HAND");
             else if (owned)
                 BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Red, "TAKE", 20f, () => Take(index));
-            else if (gun.Price == 0)
-                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.White, "FINISH MORE JOBS");
+            else if (found)
+                BlueprintRow(row, index);
             else
-                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), CanPay(gun.Price) ? BarUi.Red : BarUi.Dark, "BUY " + gun.Price, 19f, () => BuyGun(index));
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.White, "BLUEPRINT NOT FOUND");
         }
+
+        BarUi.Text(content, top, new Vector2(0f, -110f - Arsenal.All.Length * 92f - 6f), new Vector2(470f, 20f), 14f, BarUi.White, "Blueprints turn up in the jobs. The points stay on one that you put away.");
+    }
+
+    // Two at a time: to start a third one, put one away first.
+    private void BlueprintRow(RectTransform row, int gun)
+    {
+        RectTransform back = BarUi.Box(row, left, new Vector2(182f, -25f), new Vector2(324f, 20f), BarUi.Dark).rectTransform;
+        RectTransform bar = BarUi.Box(back, left, new Vector2(3f, 0f), new Vector2(Mathf.Max(14f, 318f * Blueprints.Part(gun)), 14f), BarUi.Red).rectTransform;
+        bar.pivot = left;
+        bar.anchoredPosition = new Vector2(3f, 0f);
+        BarUi.Text(back, middle, Vector2.zero, new Vector2(310f, 18f), 13f, BarUi.White, Blueprints.PointsOf(gun) + " / " + Arsenal.All[gun].Points);
+
+        if (Blueprints.IsCollecting(gun))
+            BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Wood, "PUT AWAY", 17f, () => ToggleBlueprint(gun));
+        else if (Blueprints.HasRoom)
+            BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Red, "WORK ON IT", 17f, () => ToggleBlueprint(gun));
+        else
+            BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 13f, BarUi.White, "PUT ONE AWAY FIRST");
+    }
+
+    private void ToggleBlueprint(int gun)
+    {
+        Blueprints.Toggle(gun);
+        Fill();
     }
 
     private static bool CanPay(int price)
@@ -165,12 +210,6 @@ public class BarPanels : MonoBehaviour
         GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>().OnChangePlayerItem(0, 0, index);
         DataManager.Instance.SaveGlobalData();
         Fill();
-    }
-
-    private void BuyGun(int index)
-    {
-        if (Arsenal.Buy(index))
-            Take(index);
     }
 
     private void FillDrinks()

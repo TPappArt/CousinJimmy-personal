@@ -137,6 +137,9 @@ public class BulletScript : MonoBehaviour
                 switch(hitTag)
                 {
                     case "BreakableItem" :
+                        if (!IsEnemyBullet)
+                            CountHit();
+
                         hit.transform.GetComponent<BreakableItemScript>().OnBreak();
                         break;
                     case "Human":

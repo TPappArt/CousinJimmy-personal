@@ -38,6 +38,7 @@ public class LevelPhaseScript : MonoBehaviour
     [HideInInspector] public Vector3[] PhaseMovePath;
 
     private int clusterCleanedCount;
+    private int blueprintCluster = -1;
     private Cluster[] builtClusters;
 
     public void Setup(Vector3[] enterPath, Vector3[] path, float duration, Cluster[] clusters)
@@ -52,10 +53,68 @@ public class LevelPhaseScript : MonoBehaviour
             allEnemyClusters[i] = new AllEnemyClusters { AllEnemiesFromCluster = clusters[i].Enemies, AllFriendliesFromCluster = clusters[i].Friends };
     }
 
-    /// <summary>How slow time gets while the enemies of a cluster are alive.</summary>
+    public int ClusterCount { get { return allEnemyClusters.Length; } }
+
+    /// <summary>
+    /// How slow time gets while the enemies of a cluster are alive: the more shots they take,
+    /// the slower Jimmy walks towards them. They wait longer for each other too.
+    /// </summary>
     public float SlowTimeOf(int clusterIndex)
     {
-        return builtClusters == null ? 0.15f : builtClusters[clusterIndex].SlowTime;
+        const float normal = 0.15f, slowest = 0.05f, secondsPerShot = 1.6f, secondsAnyway = 2f;
+        int shots = ShotsFor(clusterIndex);
+        float slow = normal * (3f * secondsPerShot + secondsAnyway) / (Mathf.Max(3, shots) * secondsPerShot + secondsAnyway);
+        return Mathf.Clamp(slow, slowest, builtClusters == null ? normal : builtClusters[clusterIndex].SlowTime);
+    }
+
+    private int ShotsFor(int clusterIndex)
+    {
+        int shots = 0;
+
+        foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
+            shots += enemy.Toughness;
+
+        return shots;
+    }
+
+    /// <summary>
+    /// Everybody who has no toughness yet gets the next one of the pattern, such as "112".
+    /// The count goes on from phase to phase.
+    /// </summary>
+    public void Toughen(string pattern, ref int count)
+    {
+        foreach (AllEnemyClusters cluster in allEnemyClusters)
+        {
+            foreach (EnemyScript enemy in cluster.AllEnemiesFromCluster)
+            {
+                if (enemy.Toughness == 0)
+                    enemy.Toughen(pattern[count++ % pattern.Length] - '0');
+            }
+        }
+    }
+
+    /// <summary>Hangs a blueprint in the air over a fight.</summary>
+    public void PlaceBlueprint(int clusterIndex, int gun)
+    {
+        EnemyScript[] enemies = allEnemyClusters[clusterIndex].AllEnemiesFromCluster;
+
+        if (enemies.Length == 0)
+            return;
+
+        Vector3 middle = Vector3.zero;
+
+        foreach (EnemyScript enemy in enemies)
+            middle += enemy.StandsAt / enemies.Length;
+
+        middle.x = Mathf.Clamp(middle.x, transform.position.x - 2f, transform.position.x + 2f);
+        middle.y = enemies[0].StandsAt.y + 3.5f;
+        ShootTarget.Create("blueprint", transform, transform.InverseTransformPoint(middle), new Vector3(1.3f, 1f, 0.3f), ShootTarget.Kind.Blueprint, gun);
+        blueprintCluster = clusterIndex;
+    }
+
+    public bool HasBlueprint(int clusterIndex)
+    {
+        return blueprintCluster == clusterIndex;
     }
 
     public int CountStash()
@@ -95,8 +154,12 @@ public class LevelPhaseScript : MonoBehaviour
 
     public void OnEnemiesHostile(int clusterIndex)
     {
+        const float secondsPerShot = 0.8f;
+        float extra = (ShotsFor(clusterIndex) - allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length) * secondsPerShot;
+
         for (int i = 0; i < allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length; ++i)
         {
+            allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].GiveTime(extra);
             allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsHostile = true;
         }
 

@@ -8,8 +8,19 @@ public class BreakableItemScript : MonoBehaviour
     [SerializeField] private GameObject notBrokenCube;
     [SerializeField] private GameObject brokeCube;
 
+    private const int points = 25;
+
+    public bool IsBroken { get; private set; }
+
     public void OnBreak()
     {
+        if (IsBroken)
+            return;
+
+        IsBroken = true;
+        Blueprints.Earn(points);
+        GameManager.Instance.ShowPoints();
+
         wallTrigger.enabled = false;
         notBrokenCube.SetActive(false);
         brokeCube.SetActive(true);

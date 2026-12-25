@@ -298,9 +298,63 @@ def pineapple():
     return out + [ball(.035, GOLD, (.06, .06, -.05), sides=8, rings=5)]
 
 
+# --- what tough enemies wear. The origin is the head or chest bone of a man of 1.84 m ---
+def bowler():
+    out = [cyl(.42, .035, '#23252C', (0, .36, 0), sides=22), cyl(.31, .09, RED, (0, .39, 0), sides=20)]
+    return [p.turn(rx=-6) for p in out + [lathe([(.305, .47), (.3, .58), (.24, .68), (.12, .74), (.001, .755)], '#30343D', sides=20)]]
+
+
+def steel_hat():
+    """A cooking pot with a handle: the best helmet that money can steal."""
+    out = [cyl(.365, .36, STEEL, (0, .3, 0), top=.35, sides=20), ring(.365, .022, IRON, (0, .31, 0), sides=20), cyl(.33, .02, IRON, (0, .655, 0), sides=20), ball(.05, INK, (0, .7, 0))]
+    return out + [rod((.36, .52, 0), (.68, .56, 0), .032, INK)]
+
+
+def headband():
+    out = [ring(.325, .05, RED, (0, .37, 0), sides=20).scale(1, 1, 1)]
+    return out + [ball(.075, RED, (0, .37, -.35)), slab([(0, 0), (.3, -.16), (.34, -.02)], .03, RED, (.02, .36, -.36)), slab([(0, 0), (.22, -.32), (.32, -.22)], .03, '#A52D2F', (.02, .34, -.38))]
+
+
+def iron_vest():
+    out = [box(.5, .5, .1, STEEL, (0, -.36, .2), .04), box(.5, .5, .1, STEEL, (0, -.36, -.2), .04)]
+    out += [box(.09, .1, .42, IRON, (s * .19, .1, 0), .02) for s in (-1, 1)]
+    return out + [ball(.028, INK, (x, y, .255), sides=6) for x in (-.2, .2) for y in (-.3, -.11, .08)] + [box(.3, .03, .02, IRON, (0, -.12, .255)), box(.3, .03, .02, IRON, (0, -.2, .255))]
+
+
+def heart():
+    pink = '#FF4152'
+    out = [cyl(.105, .12, pink, sides=16).turn(rx=90).move(x, .2, -.06) for x in (-.09, .09)] + [slab([(-.176, .14), (-.05, .27), (.05, .27), (.176, .14), (0, -.06)], .12, pink)]
+    for p in out:
+        p.glow = True
+    return out
+
+
+def blueprint():
+    """A big blue sheet with a gun drawn on it."""
+    blue, line = '#2468C8', '#EAF4FF'
+    out = [box(1.3, .9, .05, blue, (0, .05, 0)), *[cyl(.075, 1.4, '#4A8BE6', sides=12).turn(rz=90).move(.7, y, 0) for y in (.05, .95)]]
+    for s in (-1, 1):  # both sides, he may see the back
+        out += [box(w, h, .02, line, (x, y, s * .03), glow=True) for x, y, w, h in ((.08, .56, .72, .13), (-.3, .3, .15, .3), (-.06, .4, .04, .17), (.0, .4, .16, .035), (0, .18, .9, .025), (0, .8, .9, .025))]
+    return out
+
+
+def slot_machine():
+    out = [box(1.1, 1.9, .8, RED, (0, 0, 0), .08), box(1.2, .16, .9, BRASS, (0, .72, .02), .03), box(.9, .5, .08, CREAM, (0, 1.05, .4), .02), box(1.0, .34, .5, GOLD, (0, 1.9, 0), .1), box(.8, .16, .04, '#FFE28A', (0, 1.98, .26), glow=True)]
+    out += [box(.24, .4, .05, '#FFFFFF', (x, 1.1, .44)) for x in (-.29, 0, .29)] + [ball(.085, c, (x, 1.3, .47), sides=10) for x, c in ((-.29, RED), (0, GOLD), (.29, RED))]
+    return out + [rod((.6, 1.0, 0), (.72, 1.5, 0), .035, STEEL), ball(.09, RED, (.73, 1.56, 0)), box(.6, .16, .1, INK, (0, .35, .4))]
+
+
+def roulette_table():
+    out = [box(2.4, .16, 1.3, WOOD, (0, .84, 0), .05), box(2.2, .03, 1.1, GREEN, (0, 1.0, 0)), *[cyl(.08, .84, WOOD2, (x, 0, z), sides=8) for x in (-1, 1) for z in (-.5, .5)]]
+    out += [cyl(.46, .1, WOOD2, (-.55, 1.02, 0), sides=22), cyl(.4, .05, BRASS, (-.55, 1.09, 0), sides=22), cyl(.08, .16, GOLD, (-.55, 1.1, 0), sides=10)]
+    out += [box(.09, .03, .09, RED if i % 2 else INK, (-.55 + .3 * math.cos(a), 1.13, .3 * math.sin(a))) for i, a in enumerate(np.linspace(0, 2 * math.pi, 12, False))]
+    return out + [box(.18, .015, .22, RED if (i + j) % 2 else INK, (.1 + i * .24, 1.03, -.28 + j * .28)) for i in range(4) for j in range(3)] + [cyl(.07, .1, c, (x, 1.03, .45), sides=10) for x, c in ((.2, GOLD), (.4, RED), (.85, CREAM))]
+
+
+WEAR = dict(hat_bowler=bowler, hat_steel=steel_hat, headband=headband, iron_vest=iron_vest, heart=heart, blueprint=blueprint)
 GUNS = dict(gun_sawed_off=sawed_off, gun_whisper=whisper, gun_rifle=rifle, gun_grease=grease_gun, gun_pineapple=pineapple)
 SCENERY = dict(powder_keg=powder_keg, stash_crate=stash_crate, cover_crates=cover_crates, sandbags=sandbags, street_lamp=street_lamp, dock_post=dock_post, container=container, container_red=lambda: container('#A8442F'), boxcar=boxcar, rails=rails,
-               police_desk=police_desk, jail_bars=jail_bars, column=column, hedge=hedge, fountain=fountain, car=car, target_mark=target_mark)
+               police_desk=police_desk, jail_bars=jail_bars, column=column, hedge=hedge, fountain=fountain, car=car, slot_machine=slot_machine, roulette_table=roulette_table, target_mark=target_mark)
 BAR = dict(bar_room=room, bar_counter=bar_counter, bottle_shelf=bottle_shelf, stool=stool, barrel=barrel, barrel_stack=barrel_stack, still=still, piano=piano, bar_lamp=lamp, bar_sign=sign, card_table=table, job_board=job_board, gun_rack=gun_rack)
 
 # Where everything stands in the bar: name, x, y, z, turn. Hideout.cs reads the same list from Resources.
@@ -311,7 +365,7 @@ LAYOUT = [('bar_room', 0, 0, 0, 0), ('bar_counter', 3.0, 0, -4.3, 0), ('bottle_s
 
 
 def main():
-    everything = {**GUNS, **SCENERY, **BAR}
+    everything = {**WEAR, **GUNS, **SCENERY, **BAR}
     if len(sys.argv) < 2:
         print(sum(save('Props/' + n, f()) for n, f in everything.items()), 'triangles in', len(everything), 'models')
         import os

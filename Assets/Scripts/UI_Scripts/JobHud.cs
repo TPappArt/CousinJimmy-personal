@@ -9,9 +9,9 @@ public class JobHud : MonoBehaviour
     private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
 
     private RectTransform canvas;
-    private TextMeshProUGUI goal, ammo, stash, bossName;
+    private TextMeshProUGUI goal, ammo, stash, points, bossName;
     private RectTransform bossBack, bossBar;
-    private GameObject goalPlate, ammoPlate, stashPlate;
+    private GameObject goalPlate, ammoPlate, stashPlate, pointsPlate;
     private float bossWidth;
     private Coroutine goalTimer;
 
@@ -32,6 +32,9 @@ public class JobHud : MonoBehaviour
         goalPlate.SetActive(false);
         ammoPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 46f), new Vector2(190f, 44f), BarUi.Dark).gameObject;
         stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -226f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
+        pointsPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 92f), new Vector2(190f, 36f), BarUi.Dark).gameObject;
+        points = BarUi.Text(pointsPlate.transform, middle, Vector2.zero, new Vector2(176f, 30f), 18f, BarUi.White, "");
+        pointsPlate.SetActive(false);
         goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.White, "");
         ammo = BarUi.Text(canvas, bottom, new Vector2(0f, 46f), new Vector2(400f, 40f), 24f, BarUi.White, "");
         stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.White, "");
@@ -67,6 +70,13 @@ public class JobHud : MonoBehaviour
         ammo.text = reloading ? "RELOADING..." : left + " / " + size;
     }
 
+    /// <summary>What this job brought for the blueprints so far. -1 when Jimmy works on none.</summary>
+    public void ShowPoints(int earned)
+    {
+        pointsPlate.SetActive(earned >= 0);
+        points.text = "BLUEPRINT  +" + earned;
+    }
+
     public void ShowStash(int smashed, int all)
     {
         stashPlate.SetActive(all > 0);
@@ -87,6 +97,7 @@ public class JobHud : MonoBehaviour
         goalPlate.SetActive(false);
         ammoPlate.SetActive(false);
         stashPlate.SetActive(false);
+        pointsPlate.SetActive(false);
         goal.text = ammo.text = stash.text = "";
         bossBack.gameObject.SetActive(false);
 

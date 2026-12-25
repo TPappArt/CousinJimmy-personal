@@ -11,7 +11,10 @@ public class GameOverPanelScript : MonoBehaviour
     {
         restartButton.onClick.AddListener(() => {
 
-            GameManager.Instance.RestartScene();
+            bool isNews = Blueprints.FoundNow > 0 || Blueprints.FinishedNow.Count > 0;
+
+            if (!isNews || !BlueprintPage.Show(Blueprints.WorkedOn, GameManager.Instance.RestartScene))
+                GameManager.Instance.RestartScene();
 
         });
     }

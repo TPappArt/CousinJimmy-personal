@@ -46,6 +46,12 @@ public class DataManager : MonoBehaviour
         public int Currency = 0;
         public int[] JobStars = new int[0];
         public int Drink = 0;
+        public int[] Blueprints = new int[0];       // 1: found
+        public int[] BlueprintPoints = new int[0];
+        public int[] Collecting = new int[0];       // the guns that points count for now
+        public int NextBlueprint = 2;               // wins until there is one, 1: in the next job
+        public int IntroSeen = 0;
+        public int StoryRead = 0;                   // jobs whose story card was read
     }
 
     public GlobalData CurrentGlobalData;
@@ -94,6 +100,7 @@ public class DataManager : MonoBehaviour
         // Older saves know fewer guns and no stars.
         Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
         Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
+        Blueprints.Upgrade(CurrentGlobalData);
         Preview.Prepare(CurrentGlobalData);
     }
 
@@ -173,14 +180,6 @@ public class DataManager : MonoBehaviour
     public int ReturnGunLockState(int index)
     {
         return CurrentGlobalData.PlayerLockedGunsData[index];
-    }
-
-    public bool CheckIfThereIsAnyGunToUnlock()
-    {
-        if (CurrentGlobalData.NextGunToUnlockIndex >= 3)
-            return false;
-
-        return true;
     }
 
     public int ReturnNextGunToUnlockIndex()

@@ -133,10 +133,16 @@ public static class JobBuilder
             switch (kind[0])
             {
                 case 'E':
-                    room.Enemies.Add(Enemy(parent, position, job));
+                    room.Enemies.Add(WithToughness(Enemy(parent, position, job), kind, false));
+                    break;
+                case 'D':
+                    room.Enemies.Add(WithToughness(Enemy(parent, position, job), kind.Length > 1 ? kind : "D2", true));
                     break;
                 case 'A':
-                    room.Enemies.Add(Enemy(parent, position, job).Hide());
+                    room.Enemies.Add(WithToughness(Enemy(parent, position, job).Hide(), kind, false));
+                    break;
+                case 'N':
+                    room.Enemies.Add(Enemy(parent, position, job).Toughen(2, true).Mark());
                     break;
                 case 'M':
                     room.Enemies.Add(Enemy(parent, position, job).Mark());
@@ -151,10 +157,10 @@ public static class JobBuilder
                     room.Friends.Add(friend.GetComponent<FriendlyScript>());
                     break;
                 case 'K':
-                    ShootTarget.Create("powder_keg", parent, position, new Vector3(0.8f, 1.1f, 0.8f), true);
+                    ShootTarget.Create("powder_keg", parent, position, new Vector3(0.8f, 1.1f, 0.8f), ShootTarget.Kind.Keg, Blueprints.ForKeg);
                     break;
                 case 'S':
-                    room.Stash.Add(ShootTarget.Create("stash_crate", parent, position, new Vector3(1f, 0.9f, 0.8f), false));
+                    room.Stash.Add(ShootTarget.Create("stash_crate", parent, position, new Vector3(1f, 0.9f, 0.8f), ShootTarget.Kind.Crate, Blueprints.ForCrate));
                     break;
                 case 'C':
                     Solid("cover_crates", parent, position, new Vector3(2f, 1f, 0.9f), 0f).transform.localScale = new Vector3(0.85f, 0.85f, 0.85f);
@@ -166,6 +172,12 @@ public static class JobBuilder
         }
 
         return room;
+    }
+
+    // "E3" takes three shots. A plain "E" gets his toughness from the job, see LevelPhaseScript.
+    private static EnemyScript WithToughness(EnemyScript enemy, string kind, bool dodges)
+    {
+        return kind.Length > 1 ? enemy.Toughen(kind[1] - '0', dodges) : enemy;
     }
 
     private static EnemyScript Enemy(Transform parent, Vector3 position, JobCatalog.Job job)
@@ -193,6 +205,10 @@ public static class JobBuilder
             GameObject prop = ModelLibrary.Prop(name, parent);
             prop.transform.localPosition = new Vector3(side * 5.75f, ground, z + 4f);
             prop.transform.localRotation = Quaternion.Euler(0f, isLong ? 0f : -side * 90f, 0f);
+            int points = JobCatalog.WorthOf(name);
+
+            if (points > 0)
+                ShootTarget.Create(prop, points);
         }
     }
 

@@ -6,11 +6,12 @@
     <meta name="theme-color" content="#120c0a">
     <title>{{{ PRODUCT_NAME }}}</title>
     <link rel="shortcut icon" href="favicon.ico">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?b=__BUILD__">
   </head>
   <body>
     <div id="stage">
       <canvas id="unity-canvas" tabindex="1"></canvas>
+      <div id="comic" hidden></div>
       <div id="unity-loading-bar">
         <img src="logo.webp" alt="Cousin Jimmy" draggable="false">
         <div id="progress"><div id="progress-full"></div></div>
@@ -18,6 +19,7 @@
     </div>
     <button id="fullscreen" title="Full screen" aria-label="Full screen"></button>
     <script>
+      var version = "__BUILD__";
       var buildUrl = "Build";
       var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
       var config = {
@@ -51,5 +53,6 @@
       };
       document.body.appendChild(script);
     </script>
+    <script src="comic.js?b=__BUILD__"></script>
   </body>
 </html>
