@@ -6,6 +6,7 @@ using UnityEngine;
 /// a full purse, &amp;gun=6 puts a gun in Jimmy's hand and &amp;auto=1 lets the game aim by itself,
 /// with &amp;dodge=1 it also gets out of the way. &amp;slow=6 lets it think for 0.6 seconds before
 /// every new target, like a person does.
+/// &amp;outfit=6 puts on an outfit, &amp;case=1 puts a suitcase into the job.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
@@ -16,6 +17,12 @@ public static class Preview
     public static readonly bool IsOn = Read("job") > 0;
     public static readonly bool AutoAims = IsOn && Read("auto") > 0;
     public static readonly bool AutoDodges = IsOn && Read("dodge") > 0;
+
+    /// <summary>Changes the clocks of the enemies: &amp;pace=80 makes them a fifth shorter.</summary>
+    public static float Pace { get { return IsOn && Read("pace") > 0 ? Read("pace") / 100f : 1f; } }
+
+    /// <summary>Changes how much the aim sways: &amp;sway=50 halves it.</summary>
+    public static float Sway { get { return IsOn && Read("sway") > 0 ? Read("sway") / 100f : 1f; } }
 
     /// <summary>The gun whose blueprint has to turn up, or 0.</summary>
     public static int Blueprint { get { return IsOn ? Mathf.Clamp(Read("bp") - 1, 0, Arsenal.All.Length - 1) : 0; } }
@@ -30,6 +37,12 @@ public static class Preview
         data.LegalTermsAccepted = 1;
         data.PlayerGunData[0] = Mathf.Clamp(Read("gun") - 1, 0, Arsenal.All.Length - 1);
         data.StoryRead = Read("story") > 0 ? 0 : JobCatalog.Count;
+
+        data.Outfit = Mathf.Clamp(Read("outfit"), 0, Outfits.All.Length - 1);
+        data.Outfits[data.Outfit] = 1;
+
+        if (Read("case") > 0)
+            data.NextSuitcase = 1;
 
         if (Blueprint == 0)
             return;
@@ -105,7 +118,7 @@ public static class Preview
 
     private static int Read(string key)
     {
-        Match match = Regex.Match(Application.absoluteURL, "[?&]" + key + @"=(\d{1,2})(&|#|$)");
+        Match match = Regex.Match(Application.absoluteURL, "[?&]" + key + @"=(\d{1,3})(&|#|$)");
         return match.Success ? int.Parse(match.Groups[1].Value) : 0;
     }
 }

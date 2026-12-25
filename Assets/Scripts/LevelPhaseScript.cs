@@ -44,7 +44,7 @@ public class LevelPhaseScript : MonoBehaviour
     [HideInInspector] public Vector3[] PhaseMovePath;
 
     private int clusterCleanedCount;
-    private int blueprintCluster = -1;
+    private readonly Dictionary<int, ShootTarget.Kind> prizes = new Dictionary<int, ShootTarget.Kind>();
     private Cluster[] builtClusters;
 
     public void Setup(Vector3[] enterPath, Vector3[] path, float duration, float lookAhead, Cluster[] clusters)
@@ -106,8 +106,8 @@ public class LevelPhaseScript : MonoBehaviour
         }
     }
 
-    /// <summary>Hangs a blueprint in the air over a fight.</summary>
-    public void PlaceBlueprint(int clusterIndex, int gun)
+    /// <summary>Hangs a blueprint or a suitcase in the air over a fight.</summary>
+    public void PlacePrize(int clusterIndex, ShootTarget.Kind kind, int number)
     {
         EnemyScript[] enemies = allEnemyClusters[clusterIndex].AllEnemiesFromCluster;
 
@@ -123,13 +123,14 @@ public class LevelPhaseScript : MonoBehaviour
         middle = step.InverseTransformPoint(middle);
         middle.x = Mathf.Clamp(middle.x, -2f, 2f);
         middle.y = 3f;
-        ShootTarget.Create("blueprint", step, middle, new Vector3(1.3f, 1f, 0.3f), ShootTarget.Kind.Blueprint, gun);
-        blueprintCluster = clusterIndex;
+        ShootTarget.Create(kind == ShootTarget.Kind.Blueprint ? "blueprint" : "suitcase", step, middle, new Vector3(1.3f, 1f, 0.3f), kind, number);
+        prizes[clusterIndex] = kind;
     }
 
-    public bool HasBlueprint(int clusterIndex)
+    /// <summary>Is one in this fight?</summary>
+    public bool HasPrize(int clusterIndex, out ShootTarget.Kind kind)
     {
-        return blueprintCluster == clusterIndex;
+        return prizes.TryGetValue(clusterIndex, out kind);
     }
 
     public int CountStash()
@@ -207,7 +208,7 @@ public class LevelPhaseScript : MonoBehaviour
     // away instead, comes last.
     private void CallWave(int clusterIndex, bool isBackup)
     {
-        const float firstPart = 0.5f, partPerShot = 0.3f; // of the patience
+        const float firstPart = 0.2f, partPerMan = 0.25f, partPerShot = 0.18f; // of the patience
         const int mostShots = 4;                            // a boss would wait forever
         CarIsComing = false;
         List<EnemyScript> wave = new List<EnemyScript>();
@@ -222,20 +223,24 @@ public class LevelPhaseScript : MonoBehaviour
             wave.Insert(place, enemy);
         }
 
-        float shots = isBackup || builtClusters == null ? 0f : builtClusters[clusterIndex].Stash.Length * 0.6f;
+        const float atOnce = 0.6f, betweenThrows = 1.3f;    // seconds
+        int throwers = 0;
+        float parts = isBackup || builtClusters == null ? 0f : builtClusters[clusterIndex].Stash.Length * partPerShot * 0.5f;
 
         foreach (EnemyScript enemy in wave)
         {
-            // The first thrower does not wait at all, the next one until that has been shot.
-            if (!enemy.IsThrower)
-                shots += Mathf.Min(enemy.Toughness, mostShots);
-
-            enemy.SetClock(enemy.Patience * (firstPart + partPerShot * shots));
-            enemy.IsHostile = true;
-
-            // What he throws has to be shot too.
+            // The first thrower throws at once, the next one when that should have been shot.
             if (enemy.IsThrower)
-                shots += Mathf.Min(enemy.Toughness, mostShots) + 1f;
+            {
+                enemy.SetClock((atOnce + betweenThrows * throwers++) * Preview.Pace);
+                parts += partPerMan;
+            }
+
+            parts += partPerMan + partPerShot * (Mathf.Min(enemy.Toughness, mostShots) - 1);
+
+            if (!enemy.IsThrower)
+                enemy.SetClock(enemy.Patience * (firstPart + parts) * Preview.Pace);
+            enemy.IsHostile = true;
         }
 
         if (builtClusters == null)

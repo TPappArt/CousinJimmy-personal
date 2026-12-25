@@ -16,8 +16,9 @@ public class BulletScript : MonoBehaviour
     private string hitTag;
 
     //for enemyBullet
-    private const float flightTime = 0.95f; // seconds, long enough to dodge it
+    private const float slowFlight = 1.3f, fastFlight = 0.7f; // seconds: slow as long as it can be dodged
     private const float enemyBulletSize = 1.9f;
+    private float flightTime;
     private float moveTransition;
     private bool hasPassed;
     private Vector3 targetPosition;
@@ -200,6 +201,7 @@ public class BulletScript : MonoBehaviour
 
         Instantiate(muzzleFlashPrefab, transform.position, transform.rotation);
 
+        flightTime = GameManager.Instance.RequestPlayerScript().CanDodge ? slowFlight : fastFlight;
         StartCoroutine(OnDestroyCo(flightTime * 1.6f));
         transform.localScale *= enemyBulletSize;
         GameManager.Instance.RequestPlayerScript().Threaten(flightTime);

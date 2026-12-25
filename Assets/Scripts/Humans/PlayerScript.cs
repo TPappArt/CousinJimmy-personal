@@ -33,24 +33,33 @@ public class PlayerScript : HumanScript
             hips.rotation = transform.rotation * Quaternion.Euler(dodgeLean * Mathf.Abs(turnAside), dodgeTurn * turnAside, 0f) * Quaternion.Inverse(transform.rotation) * hips.rotation;
     }
 
-    private const float dodgeRest = 4.5f;       // seconds until he can do it again
-    private const float dodgeSafe = 1f;         // seconds that nothing hits him
+    private const float dodgeSafe = 1f;         // seconds that nothing hits him, at least
+    private const float afterBullet = 0.3f;     // seconds that he stays away after the last bullet
     private const float dodgeStep = 2.1f, shortStep = 0.8f; // metres
-    private const float outTime = 0.28f, awayTime = 0.3f, backTime = 0.36f;
+    private const float outTime = 0.28f, shortestAway = 0.3f, backTime = 0.36f;
     private const float dodgeTurn = 62f, dodgeLean = 16f;   // degrees
 
     private Transform hips;
-    private float dodgedAt = -100f, turnAside, dodgeSide = 1f;
+    private float turnAside, dodgeSide = 1f, alarmUntil = -100f;
     private readonly List<float> threats = new List<float>(); // when something will hit him
 
     public bool IsDodging { get; private set; }
 
     public bool IsSafe { get { return Time.unscaledTime < safeUntil; } }
 
-    /// <summary>From 0 to 1: how far he is with catching his breath after the last one.</summary>
-    public float DodgeReady { get { return Mathf.Clamp01((Time.unscaledTime - dodgedAt) / dodgeRest); } }
+    /// <summary>He can save himself once in a job.</summary>
+    public bool CanDodge { get; private set; } = true;
 
-    /// <summary>Something is on its way to him.</summary>
+    /// <summary>The screen turns red: a bullet or a grenade is about to hit him.</summary>
+    public bool IsInDanger { get { return !IsSafe && (ThreatIn < float.MaxValue || Time.unscaledTime < alarmUntil); } }
+
+    /// <summary>Something is about to land that he cannot dodge.</summary>
+    public void Alarm(float seconds)
+    {
+        alarmUntil = Time.unscaledTime + seconds;
+    }
+
+    /// <summary>A bullet is on its way to him.</summary>
     public void Threaten(float seconds)
     {
         threats.Add(Time.unscaledTime + seconds);
@@ -71,19 +80,25 @@ public class PlayerScript : HumanScript
         }
     }
 
-    /// <summary>The last resort: a quick run to the side and back, while everything flies past.</summary>
+    /// <summary>The last resort: a quick run to the side and back, while the bullet flies past.</summary>
     public bool Dodge()
     {
-        if (IsDead || IsDodging || DodgeReady < 1f)
+        if (IsDead || IsDodging || !CanDodge || ThreatIn == float.MaxValue)
             return false;
 
-        dodgedAt = Time.unscaledTime;
-        safeUntil = Mathf.Max(safeUntil, dodgedAt + dodgeSafe);
-        StartCoroutine(DodgeCo());
+        CanDodge = false;
+        float last = 0f;
+
+        foreach (float at in threats)
+            last = Mathf.Max(last, at - Time.unscaledTime);
+
+        float away = Mathf.Max(shortestAway, last + afterBullet - outTime);
+        safeUntil = Mathf.Max(safeUntil, Time.unscaledTime + Mathf.Max(dodgeSafe, last + afterBullet + backTime));
+        StartCoroutine(DodgeCo(away));
         return true;
     }
 
-    private IEnumerator DodgeCo()
+    private IEnumerator DodgeCo(float awayTime)
     {
         IsDodging = true;
         torsoRotated = false;
@@ -107,7 +122,7 @@ public class PlayerScript : HumanScript
         humanAnimator.speed = 1.25f;
         UpdateHumanState(2);
 
-        const float all = outTime + awayTime + backTime;
+        float all = outTime + awayTime + backTime;
 
         for (float t = 0f; t < all && !IsDead; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f))
         {

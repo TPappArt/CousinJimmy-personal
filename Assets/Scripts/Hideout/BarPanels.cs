@@ -79,9 +79,9 @@ public class BarPanels : MonoBehaviour
         return BarUi.Box(content, top, new Vector2(0f, -110f - height / 2f - index * (height + 8f)), new Vector2(480f, height), color).rectTransform;
     }
 
-    private static void Label(RectTransform row, float y, float width, float height, float size, Color color, string words)
+    private static void Label(RectTransform row, float y, float width, float height, float size, Color color, string words, float x = 20f)
     {
-        TextMeshProUGUI text = BarUi.Text(row, left, new Vector2(20f + width / 2f, y), new Vector2(width, height), size, color, words);
+        TextMeshProUGUI text = BarUi.Text(row, left, new Vector2(x + width / 2f, y), new Vector2(width, height), size, color, words);
         text.alignment = TextAlignmentOptions.Left;
     }
 
@@ -158,11 +158,12 @@ public class BarPanels : MonoBehaviour
             Arsenal.Gun gun = Arsenal.All[i];
             bool owned = Arsenal.Owns(i), found = Blueprints.IsFound(i);
             RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : found ? Paper : BarUi.Grey);
-            Label(row, 22f, 320f, 30f, 22f, BarUi.White, gun.Name);
-            Label(row, -2f, 330f, 20f, 14f, BarUi.White, gun.Note);
+            GunPicture(row, i, new Vector2(60f, 0f));
+            Label(row, 26f, 236f, 28f, 21f, BarUi.White, gun.Name, 122f);
+            Label(row, -1f, 236f, 32f, 13f, BarUi.White, owned || !found ? gun.Note : Arsenal.Feel(gun) + ", power " + Arsenal.Power(gun) + ". " + gun.Note, 122f);
 
             if (owned || !found)
-                Label(row, -25f, 330f, 20f, 13f, BarUi.White, Arsenal.Feel(gun) + "   Power " + Arsenal.Power(gun) + "   Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine);
+                Label(row, -28f, 236f, 20f, 13f, BarUi.White, Arsenal.Feel(gun) + "   Power " + Arsenal.Power(gun) + "   Aim " + gun.AimTime.ToString("0.0") + "s   Rest " + gun.Cooldown.ToString("0.0") + "s", 122f);
 
             if (i == current)
                 BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "IN HAND");
@@ -177,14 +178,22 @@ public class BarPanels : MonoBehaviour
         BarUi.Text(content, top, new Vector2(0f, -110f - Arsenal.All.Length * 92f - 6f), new Vector2(470f, 20f), 14f, BarUi.White, "Blueprints turn up in the jobs. The points stay on one that you put away.");
     }
 
+    /// <summary>The gun on a light plate. Only its shadow while the blueprint is not found.</summary>
+    public static void GunPicture(RectTransform row, int gun, Vector2 position)
+    {
+        bool known = Arsenal.Owns(gun) || Blueprints.IsFound(gun);
+        BarUi.Box(row, left, position, new Vector2(106f, 70f), known ? new Color(0.95f, 0.89f, 0.76f) : new Color(0.55f, 0.52f, 0.49f)).raycastTarget = false;
+        BarUi.Picture(row, left, position, new Vector2(98f, 62f), Resources.Load<Sprite>("Icons/gun_" + gun)).color = known ? Color.white : new Color(0.16f, 0.14f, 0.14f);
+    }
+
     // Two at a time: to start a third one, put one away first.
     private void BlueprintRow(RectTransform row, int gun)
     {
-        RectTransform back = BarUi.Box(row, left, new Vector2(182f, -25f), new Vector2(324f, 20f), BarUi.Dark).rectTransform;
-        RectTransform bar = BarUi.Box(back, left, new Vector2(3f, 0f), new Vector2(Mathf.Max(14f, 318f * Blueprints.Part(gun)), 14f), BarUi.Red).rectTransform;
+        RectTransform back = BarUi.Box(row, left, new Vector2(238f, -28f), new Vector2(232f, 20f), BarUi.Dark).rectTransform;
+        RectTransform bar = BarUi.Box(back, left, new Vector2(3f, 0f), new Vector2(Mathf.Max(14f, 226f * Blueprints.Part(gun)), 14f), BarUi.Red).rectTransform;
         bar.pivot = left;
         bar.anchoredPosition = new Vector2(3f, 0f);
-        BarUi.Text(back, middle, Vector2.zero, new Vector2(310f, 18f), 13f, BarUi.White, Blueprints.PointsOf(gun) + " / " + Arsenal.All[gun].Points);
+        BarUi.Text(back, middle, Vector2.zero, new Vector2(220f, 18f), 13f, BarUi.White, Blueprints.PointsOf(gun) + " / " + Arsenal.All[gun].Points);
 
         if (Blueprints.IsCollecting(gun))
             BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Wood, "PUT AWAY", 17f, () => ToggleBlueprint(gun));

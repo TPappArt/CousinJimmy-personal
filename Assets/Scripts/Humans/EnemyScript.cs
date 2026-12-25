@@ -8,8 +8,8 @@ public class EnemyScript : HumanScript
     [SerializeField] private GameObject enemySkin;
     [SerializeField] private GameObject angerParticle;
 
-    private const float nextShot = 2.4f;
-    private const float stagger = 0.7f;        // seconds that a hit gives Jimmy
+    private const float nextShot = 3.2f, surprise = 1.6f;
+    private const float stagger = 0.5f, afterRun = 0.6f;        // seconds that a hit gives Jimmy
     private const float runSpeed = 6.5f, turnTime = 0.18f, runLean = 9f;
 
     /// <summary>Real seconds between seeing Jimmy and shooting him.</summary>
@@ -111,6 +111,12 @@ public class EnemyScript : HumanScript
         }
 
         return this;
+    }
+
+    /// <summary>Jimmy dodged a bullet, and nobody expected that.</summary>
+    public void Surprise()
+    {
+        untilShot += surprise;
     }
 
     /// <summary>Seconds until he shoots, counted from when he is in his place.</summary>
@@ -217,7 +223,7 @@ public class EnemyScript : HumanScript
 
         yield return RunCo(FindSpot());
         isReacting = false;
-        untilShot = Mathf.Max(untilShot, Patience);
+        untilShot = Mathf.Max(untilShot, Patience * afterRun);
         GameManager.Instance.OnEnemyDodged();
     }
 
@@ -328,7 +334,7 @@ public class EnemyScript : HumanScript
         {
             enemySkin.layer = LayerMask.NameToLayer("Enemy");
             UpdateHumanState(1);
-            untilShot = firstShot + GameManager.Instance.ExtraPatience;
+            untilShot = IsThrower ? firstShot : firstShot + GameManager.Instance.ExtraPatience;
             ShowHearts();
 
             if (isHidden)

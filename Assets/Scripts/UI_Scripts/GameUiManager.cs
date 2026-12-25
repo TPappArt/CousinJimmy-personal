@@ -112,6 +112,21 @@ public class GameUiManager : MonoBehaviour
 
     public void OpenClothes()
     {
+        gameStartScreen.SetActive(false);
+        hideout.Show(false);
+        CameraManager.Instance.OnClothesCamera();
+        OutfitPanel.Open();
+    }
+
+    public void CloseClothes()
+    {
+        OnToggleShopPanel(false);
+        hideout.Refresh();
+    }
+
+    /// <summary>The shop of the original game, with every piece on its own.</summary>
+    public void OpenMix()
+    {
         OnToggleShopPanel(true);
         shopUiPanelScript.OpenShop(1);
     }
@@ -148,7 +163,10 @@ public class GameUiManager : MonoBehaviour
 
     private void LeaveJob()
     {
-        StartCoroutine(LeaveJobCo());
+        if (Outfits.WonNow.Count > 0)
+            NewOutfitPage.Show(() => StartCoroutine(LeaveJobCo()));
+        else
+            StartCoroutine(LeaveJobCo());
     }
 
     private IEnumerator LeaveJobCo()

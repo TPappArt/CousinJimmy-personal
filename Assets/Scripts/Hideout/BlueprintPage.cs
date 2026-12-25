@@ -34,7 +34,7 @@ public class BlueprintPage : MonoBehaviour
     private void Build(int[] workedOn, Action after)
     {
         bool found = Blueprints.FoundNow > 0;
-        float height = 190f + workedOn.Length * 118f + (found ? 132f : 0f);
+        float height = 190f + workedOn.Length * 136f + (found ? 132f : 0f);
 
         BarUi.Fill(transform, new Color(0.05f, 0.02f, 0.02f, 0.72f));
         BarUi.Box(transform, middle, Vector2.zero, new Vector2(500f, height + 10f), BarUi.Gold);
@@ -45,17 +45,18 @@ public class BlueprintPage : MonoBehaviour
         foreach (int gun in workedOn)
         {
             bool ready = Blueprints.FinishedNow.Contains(gun);
-            RectTransform row = BarUi.Box(panel, top, new Vector2(0f, y - 52f), new Vector2(460f, 106f), ready ? BarUi.Green : BarUi.Wood).rectTransform;
-            TextMeshProUGUI name = BarUi.Text(row, left, new Vector2(150f, 28f), new Vector2(260f, 34f), 24f, BarUi.White, Arsenal.All[gun].Name);
+            RectTransform row = BarUi.Box(panel, top, new Vector2(0f, y - 60f), new Vector2(460f, 124f), ready ? BarUi.Green : BarUi.Wood).rectTransform;
+            TextMeshProUGUI name = BarUi.Text(row, left, new Vector2(222f, 24f), new Vector2(196f, 40f), 23f, BarUi.White, Arsenal.All[gun].Name);
             name.alignment = TextAlignmentOptions.Left;
 
-            RectTransform back = BarUi.Box(row, middle, new Vector2(0f, -22f), new Vector2(barWidth + 10f, 30f), BarUi.Dark).rectTransform;
+            BarPanels.GunPicture(row, gun, new Vector2(66f, 22f));
+            RectTransform back = BarUi.Box(row, middle, new Vector2(0f, -40f), new Vector2(barWidth + 10f, 30f), BarUi.Dark).rectTransform;
             RectTransform fill = BarUi.Box(back, left, new Vector2(5f, 0f), new Vector2(20f, 20f), BarUi.Red).rectTransform;
             fill.pivot = left;
             fill.anchoredPosition = new Vector2(5f, 0f);
 
             if (ready)
-                BarUi.Button(row, new Vector2(1f, 0.5f), new Vector2(-78f, 28f), new Vector2(126f, 40f), BarUi.Red, "TAKE IT", 19f, () => Take(gun, row));
+                BarUi.Button(row, new Vector2(1f, 0.5f), new Vector2(-70f, 24f), new Vector2(116f, 44f), BarUi.Red, "TAKE IT", 19f, () => Take(gun, row));
 
             int to = Blueprints.PointsOf(gun);
             bars.Add(new Bar
@@ -63,14 +64,15 @@ public class BlueprintPage : MonoBehaviour
                 Fill = fill, Gun = gun, To = to, From = Mathf.Max(0, to - Blueprints.Earned),
                 Text = BarUi.Text(back, middle, Vector2.zero, new Vector2(barWidth, 26f), 17f, BarUi.White, "")
             });
-            y -= 118f;
+            y -= 136f;
         }
 
         if (found)
         {
             RectTransform row = BarUi.Box(panel, top, new Vector2(0f, y - 58f), new Vector2(460f, 118f), new Color(0.16f, 0.33f, 0.56f)).rectTransform;
-            BarUi.Text(row, middle, new Vector2(0f, 24f), new Vector2(430f, 50f), 23f, BarUi.White, "FOUND: " + Arsenal.All[Blueprints.FoundNow].Name);
-            BarUi.Text(row, middle, new Vector2(0f, -24f), new Vector2(430f, 50f), 17f, BarUi.White, Blueprints.IsCollecting(Blueprints.FoundNow)
+            BarPanels.GunPicture(row, Blueprints.FoundNow, new Vector2(64f, 0f));
+            BarUi.Text(row, middle, new Vector2(58f, 24f), new Vector2(320f, 50f), 23f, BarUi.White, "FOUND:\n" + Arsenal.All[Blueprints.FoundNow].Name);
+            BarUi.Text(row, middle, new Vector2(58f, -22f), new Vector2(320f, 56f), 16f, BarUi.White, Blueprints.IsCollecting(Blueprints.FoundNow)
                 ? "Jimmy is working on it already. Points are for hits, dodges and broken things."
                 : "Jimmy has his hands full with two others. Swap them at GUNS in the speakeasy.");
         }

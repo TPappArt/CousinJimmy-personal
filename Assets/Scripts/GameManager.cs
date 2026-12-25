@@ -41,6 +41,10 @@ public class GameManager : MonoBehaviour
     private const float ringDrain = 1.5f;       // rings a second
 
     private const float lagPerWeight = 0.06f;   // seconds the crosshair trails behind
+    private const float swayAnyway = 10f, swayPerWeight = 7f; // canvas units
+    private const float kick = 14f;
+    private static readonly Color coolColor = new Color(0.45f, 0.45f, 0.45f, 0.8f);
+    private Color ringColor;
     private const float fastestAim = 1400f;     // canvas units a second, divided by the weight
 
     private Vector2 aimPosition = new Vector2(0f, 88f); // where the player wants to aim
@@ -56,12 +60,10 @@ public class GameManager : MonoBehaviour
     private Coroutine enemykillCountCutCoroutine;
 
     private GameObject level;
-    private int ammo;
-    private float reloadLeft;
+    private float coolsFor; // seconds until the gun can fire again
     private int stashSmashed, stashCount;
-    private int dodgesPaid;
+    private int dodges;
     private bool hasWarned;
-    private const int mostDodgesPaid = 4; // a job, or somebody would dodge all day
 
     /// <summary>Which job of JobCatalog is up.</summary>
     public int JobIndex { get; private set; }
@@ -100,6 +102,7 @@ public class GameManager : MonoBehaviour
         if (isLevelEditor)
             return;
 
+        ringColor = aimArrowLoadImage.color;
         JobStats.Reset();
         FailReason = "They got you first!";
         PickJob(JobCatalog.Next());
@@ -140,28 +143,14 @@ public class GameManager : MonoBehaviour
         if (thrown != null)
             thrown.Hold();
 
-        if (--ammo <= 0)
-            reloadLeft = Arsenal.Current.Reload;
-
-        Hud.ShowAmmo(ammo, Arsenal.Current.Magazine, reloadLeft > 0f);
-    }
-
-    private void Reload()
-    {
-        reloadLeft = 0f;
-        ammo = Arsenal.Current.Magazine;
-        Hud.ShowAmmo(ammo, ammo, false);
+        // The gun jumps up, and needs a moment before the next shot.
+        coolsFor = Arsenal.Current.Cooldown;
+        crosshair.y += kick * Arsenal.Current.Weight;
     }
 
     private void Update()
     {
-        if (reloadLeft > 0f && !GameOver)
-        {
-            reloadLeft -= Time.unscaledDeltaTime;
-
-            if (reloadLeft <= 0f)
-                Reload();
-        }
+        coolsFor = Mathf.Max(0f, coolsFor - Time.unscaledDeltaTime);
 
         if (!canShoot || GameOver)
         {
@@ -210,7 +199,11 @@ public class GameManager : MonoBehaviour
         {
             loadValueArrow = 0f;
         }
-        else if (reloadLeft <= 0f && FindTarget(ray))
+        else if (coolsFor > 0f)
+        {
+            loadValueArrow = 0f;
+        }
+        else if (FindTarget(ray))
         {
             loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
 
@@ -226,7 +219,17 @@ public class GameManager : MonoBehaviour
             loadValueArrow = Mathf.Max(0f, loadValueArrow - Time.unscaledDeltaTime * ringDrain);
         }
 
-        aimArrowLoadImage.fillAmount = loadValueArrow;
+        // While the gun cools down the ring runs empty in grey.
+        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : ringColor;
+        aimArrowLoadImage.fillAmount = coolsFor > 0f ? coolsFor / Arsenal.Current.Cooldown : loadValueArrow;
+    }
+
+    // Nobody holds a gun quite still. The crosshair drifts slowly, up and down like breathing and
+    // a little to the sides, more with a heavy gun.
+    private static Vector2 Breath()
+    {
+        float t = Time.unscaledTime, size = (swayAnyway + swayPerWeight * Arsenal.Current.Weight) * Preview.Sway;
+        return new Vector2(Mathf.Sin(t * 0.83f) * 0.55f + Mathf.Sin(t * 1.37f + 1f) * 0.25f, Mathf.Sin(t * 1.9f) * 0.8f + Mathf.Sin(t * 0.61f) * 0.2f) * size;
     }
 
     // The button on the screen, the space bar or the right mouse button.
@@ -251,16 +254,17 @@ public class GameManager : MonoBehaviour
             }
         }
 
-        bool isLastResort = playerScript.ThreatIn < 2f;
-
         if (!wants || !playerScript.Dodge())
             return;
 
-        if (isLastResort && ++dodgesPaid <= mostDodgesPaid)
-        {
-            Blueprints.Earn(Blueprints.ForDodge);
-            ShowPoints();
-        }
+        ++dodges;
+        Blueprints.Earn(Blueprints.ForDodge);
+        ShowPoints();
+        Hud.ShowGoal("That was close!\nYour only dodge is gone.");
+
+        // Everybody else is surprised, so he has a moment to shoot back.
+        foreach (EnemyScript enemy in FindObjectsOfType<EnemyScript>())
+            enemy.Surprise();
     }
 
     // The finger that is not on the dodge button. It stays the same one while it is down.
@@ -288,7 +292,7 @@ public class GameManager : MonoBehaviour
     {
         float weight = Arsenal.Current.Weight;
         crosshair = Vector2.SmoothDamp(crosshair, aimPosition, ref aimVelocity, weight * lagPerWeight, fastestAim / weight, Mathf.Max(Time.unscaledDeltaTime, 0.0001f));
-        aimArrow.anchoredPosition = crosshair;
+        aimArrow.anchoredPosition = crosshair + Breath();
     }
 
     private void ShowCrosshair(bool visible)
@@ -438,9 +442,10 @@ public class GameManager : MonoBehaviour
 
         Hud.ShowStash(0, stashCount);
         Blueprints.StartJob();
-        HideBlueprint();
+        Outfits.StartJob();
+        HidePrize(ShootTarget.Kind.Blueprint, Blueprints.OnMap());
+        HidePrize(ShootTarget.Kind.Suitcase, Outfits.OnMap());
         ShowPoints();
-        Reload();
         OnPlayerFollowEntryPath();
 
         //FacebookManager.Instance.LogLevelStartEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
@@ -524,16 +529,24 @@ public class GameManager : MonoBehaviour
         OnGameEnded(false);
     }
 
-    // One of the fights has it, if it is time for one.
-    private void HideBlueprint()
+    // One of the fights has it, if it is time for one. Never two prizes in the same fight.
+    private void HidePrize(ShootTarget.Kind kind, int number)
     {
-        int gun = Blueprints.OnMap();
-
-        if (gun == 0)
+        if (number == 0)
             return;
 
-        LevelPhaseScript phase = allLevelPhases[Random.Range(0, allLevelPhases.Length)];
-        phase.PlaceBlueprint(Random.Range(0, phase.ClusterCount), gun);
+        for (int tries = 0; tries < 20; ++tries)
+        {
+            LevelPhaseScript phase = allLevelPhases[Random.Range(0, allLevelPhases.Length)];
+            int cluster = Random.Range(0, phase.ClusterCount);
+            ShootTarget.Kind other;
+
+            if (phase.HasPrize(cluster, out other))
+                continue;
+
+            phase.PlacePrize(cluster, kind, number);
+            return;
+        }
     }
 
     public void ShowPoints()
@@ -555,6 +568,13 @@ public class GameManager : MonoBehaviour
         {
             Blueprints.Find(target.Points);
             Hud.ShowGoal("Blueprint found:\n" + Arsenal.All[target.Points].Name + "!");
+            return;
+        }
+
+        if (target.Is == ShootTarget.Kind.Suitcase)
+        {
+            Outfits.Find(target.Points);
+            Hud.ShowGoal("New outfit:\n" + Outfits.All[target.Points].Name + "!");
             return;
         }
 
@@ -609,7 +629,7 @@ public class GameManager : MonoBehaviour
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 #endif
         GameOver = true;
-        Preview.Report("job " + (JobIndex + 1) + " lost, dodges " + dodgesPaid + ", kills " + JobStats.Kills + ", " + FailReason);
+        Preview.Report("job " + (JobIndex + 1) + " lost, dodges " + dodges + ", kills " + JobStats.Kills + ", " + FailReason);
         Hud.Finish(0);
         Blueprints.EndJob(false);
         EmptyGlass();
@@ -642,11 +662,12 @@ public class GameManager : MonoBehaviour
             gatheredCurrency *= 2;
 
         Hud.Finish(JobStats.Stars);
-        Preview.Report("job " + (JobIndex + 1) + " won, dodges " + dodgesPaid + ", stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
+        Preview.Report("job " + (JobIndex + 1) + " won, dodges " + dodges + ", stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
             + ", points " + Blueprints.Earned + ", blueprint " + Blueprints.FoundNow + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
         data.CurrentGlobalData.Drink = Drinks.None;
         data.FinishJob(JobIndex, JobStats.Stars);
         Blueprints.EndJob(true);
+        Outfits.EndJob();
 
         if (JobStats.FirstTime)
             Comic.Prepare(StoryCatalog.ComicAfter(JobIndex));
@@ -701,8 +722,8 @@ public class GameManager : MonoBehaviour
 
         ++currentClusterIndex;
 
-        // A quiet moment before every fight: start it with a full magazine.
-        Reload();
+        // A quiet moment before every fight: the gun is ready.
+        coolsFor = 0f;
 
         if (IsClusterClean())
         {
@@ -720,8 +741,10 @@ public class GameManager : MonoBehaviour
         if (allLevelPhases[currentPhaseIndex].CarIsComing)
             Hud.ShowGoal("Watch out, a car!");
 
-        if (allLevelPhases[currentPhaseIndex].HasBlueprint(currentClusterIndex))
-            Hud.ShowGoal("A blueprint! Shoot it!");
+        ShootTarget.Kind prize;
+
+        if (allLevelPhases[currentPhaseIndex].HasPrize(currentClusterIndex, out prize))
+            Hud.ShowGoal(prize == ShootTarget.Kind.Blueprint ? "A blueprint! Shoot it!" : "Somebody's suitcase! Shoot it!");
     }
 
     private void CallBackup()

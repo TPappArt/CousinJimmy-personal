@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public class ShootTarget : MonoBehaviour
 {
-    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car, Thrown }
+    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car, Thrown, Suitcase }
 
     private const float kegRadius = 3.2f, carRadius = 3.6f, loadRadius = 2.3f, airRadius = 2.2f;
     private const float fallTime = 0.4f;
@@ -18,11 +18,14 @@ public class ShootTarget : MonoBehaviour
 
     public Kind Is { get; private set; }
 
-    /// <summary>For the blueprints. A blueprint has the number of its gun instead.</summary>
+    /// <summary>For the blueprints. A prize has the number of its gun or outfit instead.</summary>
     public int Points { get; private set; }
 
     /// <summary>How much it takes: a car full of men does not go up at the first shot.</summary>
     public int Strength = 1;
+
+    /// <summary>A blueprint or a suitcase: it hangs in the air, and nothing but a bullet gets it.</summary>
+    public bool IsPrize { get { return Is == Kind.Blueprint || Is == Kind.Suitcase; } }
 
     private GameObject rope;
     private float fallsBy;
@@ -68,10 +71,10 @@ public class ShootTarget : MonoBehaviour
         return target;
     }
 
-    // A blueprint sways in the air to be noticed.
+    // A prize sways in the air to be noticed.
     private void Update()
     {
-        if (Is != Kind.Blueprint || IsBroken)
+        if (!IsPrize || IsBroken)
             return;
 
         transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.unscaledTime * 2.2f) * 28f, Mathf.Sin(Time.unscaledTime * 3.1f) * 5f);
@@ -116,7 +119,7 @@ public class ShootTarget : MonoBehaviour
         else if (Is == Kind.Property && Points >= bigPoints)
             Boom(transform.TransformPoint(middle));
 
-        if (Is != Kind.Keg && Is != Kind.Blueprint && Is != Kind.Thrown)
+        if (Is != Kind.Keg && !IsPrize && Is != Kind.Thrown)
             Splinter();
 
         GameManager.Instance.OnTargetBroken(this);
@@ -173,7 +176,7 @@ public class ShootTarget : MonoBehaviour
         {
             ShootTarget target = hit.GetComponent<ShootTarget>();
 
-            if (target != null && target.Is != Kind.Blueprint && !onlyEnemies)
+            if (target != null && !target.IsPrize && !onlyEnemies)
                 target.Break();
 
             HumanBodyPartScript part = hit.GetComponent<HumanBodyPartScript>();

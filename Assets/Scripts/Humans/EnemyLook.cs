@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Hats and vests that show how tough an enemy is.</summary>
+/// <summary>Hats and vests: they show how tough an enemy is, and Jimmy has a few of his own.</summary>
 public static class EnemyLook
 {
     public const string Head = "mixamorig:Head", Chest = "mixamorig:Spine2";
@@ -12,14 +12,14 @@ public static class EnemyLook
     /// Hangs a model on a bone. It takes the pose of the prefab, in which everybody stands
     /// straight, because by now he may be leaning.
     /// </summary>
-    public static void Wear(Transform person, string model, string boneName)
+    public static GameObject Wear(Transform person, string model, string boneName)
     {
         Transform bone = ModelLibrary.FindDeep(person, boneName);
         Transform straight = Resources.Load<GameObject>("Pieces/Enemy").transform;
         Transform straightBone = ModelLibrary.FindDeep(straight, boneName);
 
         if (bone == null || straightBone == null)
-            return;
+            return null;
 
         if (boneName == Head)
         {
@@ -35,5 +35,6 @@ public static class EnemyLook
         GameObject prop = ModelLibrary.Prop(model, bone);
         prop.transform.localRotation = Quaternion.Inverse(straightBone.rotation) * straight.rotation;
         prop.transform.localScale = Vector3.one * size;
+        return prop;
     }
 }

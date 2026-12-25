@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -28,6 +29,9 @@ public class HumanItemsManagementHolder : MonoBehaviour
     [SerializeField] private GameObject[] allGunModels;
     [SerializeField] private WeaponsProperties[] weaponsProps;
 
+    private readonly Dictionary<Renderer, Material[]> unpainted = new Dictionary<Renderer, Material[]>();
+    private GameObject hat;
+
     //for npc
     int randomItemIndex;
 
@@ -39,6 +43,8 @@ public class HumanItemsManagementHolder : MonoBehaviour
             {
                 OnChangeClothes(i, DataManager.Instance.ReturnPlayerDataIndexOfItems(1, i));
             }
+
+            ShowOutfit(Outfits.Current);
 
             int savedGun = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
             OnGiveWeaponToHuman(savedGun < Arsenal.All.Length ? savedGun : 0);
@@ -64,7 +70,9 @@ public class HumanItemsManagementHolder : MonoBehaviour
                 OnGiveWeaponToHuman(itemIndex);
                 break;
             case 1:
+                WearOutfit(0); // back to his own mix
                 OnChangeClothes(categoryType, itemIndex);
+                DataManager.Instance.UpdatePlayerDataOfItems(1, categoryType, itemIndex);
                 break;
         }
     }
@@ -77,9 +85,64 @@ public class HumanItemsManagementHolder : MonoBehaviour
         }
 
         allClothes[typeIndex].allClothesObj[itemIndex].SetActive(true);
+    }
 
-        if(isPlayer)
-            DataManager.Instance.UpdatePlayerDataOfItems(1, typeIndex, itemIndex);
+    /// <summary>Puts on an outfit and keeps it on.</summary>
+    public void WearOutfit(int index)
+    {
+        DataManager.Instance.CurrentGlobalData.Outfit = index;
+        ShowOutfit(index);
+    }
+
+    /// <summary>Only tries it on. 0 is his own mix from the shop.</summary>
+    public void ShowOutfit(int index)
+    {
+        // The paint of the last one comes off first.
+        foreach (KeyValuePair<Renderer, Material[]> piece in unpainted)
+            piece.Key.sharedMaterials = piece.Value;
+
+        unpainted.Clear();
+
+        if (hat != null)
+            Destroy(hat);
+
+        hat = null;
+
+        if (index == 0)
+        {
+            for (int i = 0; i < allClothes.Length; ++i)
+                OnChangeClothes(i, DataManager.Instance.ReturnPlayerDataIndexOfItems(1, i));
+
+            return;
+        }
+
+        Outfits.Outfit outfit = Outfits.All[index];
+        WearPiece(0, outfit.HatModel == null ? outfit.Hat : 0, outfit.HatColors);
+        WearPiece(1, outfit.Glasses, null);
+        WearPiece(2, outfit.Suit, outfit.SuitColors);
+        WearPiece(3, outfit.Pants, outfit.PantsColors);
+        WearPiece(4, outfit.Shoes, outfit.ShoesColors);
+
+        if (outfit.HatModel != null)
+            hat = EnemyLook.Wear(transform, outfit.HatModel, EnemyLook.Head);
+    }
+
+    private void WearPiece(int category, int index, string colors)
+    {
+        OnChangeClothes(category, index);
+        Renderer piece = allClothes[category].allClothesObj[index].GetComponent<Renderer>();
+
+        if (piece == null || colors == null)
+            return;
+
+        string[] wanted = colors.Split(' ');
+        Material[] painted = unpainted[piece] = piece.sharedMaterials;
+        painted = (Material[])painted.Clone();
+
+        for (int i = 0; i < painted.Length && i < wanted.Length; ++i)
+            painted[i] = ModelLibrary.Paint(ModelLibrary.ParseColor(wanted[i]));
+
+        piece.sharedMaterials = painted;
     }
 
     private void OnGiveWeaponToHuman(int index)

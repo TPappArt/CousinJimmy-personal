@@ -50,6 +50,9 @@ public class DataManager : MonoBehaviour
         public int[] BlueprintPoints = new int[0];
         public int[] Collecting = new int[0];       // the guns that points count for now
         public int NextBlueprint = 2;               // wins until there is one, 1: in the next job
+        public int[] Outfits = new int[0];          // 1: he has it
+        public int Outfit = 0;                      // the one he wears, 0: his own mix
+        public int NextSuitcase = 2;                // like NextBlueprint
         public int IntroSeen = 0;
         public int StoryRead = 0;                   // jobs whose story card was read
     }
@@ -106,6 +109,8 @@ public class DataManager : MonoBehaviour
     {
         Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
         Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
+        Array.Resize(ref CurrentGlobalData.Outfits, Outfits.All.Length);
+        Outfits.HandOut(CurrentGlobalData, null);
         Blueprints.Upgrade(CurrentGlobalData);
     }
 

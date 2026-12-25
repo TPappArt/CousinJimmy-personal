@@ -15,8 +15,7 @@ public static class Arsenal
         public int Burst = 1;        // shots after each other
         public int Pellets = 1;      // bullets in one shot
         public float Spread;         // degrees
-        public int Magazine = 8;     // times it fires before a reload
-        public float Reload = 1.1f;
+        public float Cooldown = 0.45f; // seconds between two shots
         public int Damage = 1;       // of one bullet; the pistol's counts as one shot
         public bool Pierces;         // goes on after the first hit
         public float Blast;          // metres
@@ -43,14 +42,14 @@ public static class Arsenal
 
     public static readonly Gun[] All =
     {
-        new Gun { Name = "LUGER", Note = "Steady and honest.", Hold = 0, Weight = 1.7f },
-        new Gun { Name = "TOMMY GUN", Note = "Three shots a pull. Bosses hate it.", Points = 1200, Hold = 1, Weight = 2.6f, AimTime = 0.6f, Burst = 3, Spread = 1f, Magazine = 6, Reload = 1.5f },
-        new Gun { Name = "COLT", Note = "The quickest on the draw.", Points = 350, Hold = 2, Weight = 1f, AimTime = 0.36f, Magazine = 6 },
-        new Gun { Name = "SAWED-OFF", Note = "A wide blast. Mind the bystanders!", Points = 600, Model = "gun_sawed_off", Hold = 1, Weight = 2.2f, AimTime = 0.5f, Pellets = 7, Spread = 7f, Magazine = 2, Reload = 1.3f },
-        new Gun { Name = "WHISPER", Note = "So quiet that they need longer to shoot back.", Points = 800, Model = "gun_whisper", Hold = 2, Weight = 1.3f, AimTime = 0.45f, Magazine = 7, Patience = 1.8f },
-        new Gun { Name = "HUNTING RIFLE", Note = "Goes through a whole row. Hits bosses hard.", Points = 2200, Model = "gun_rifle", Hold = 1, Weight = 3.8f, AimTime = 0.6f, Magazine = 4, Reload = 1.4f, Damage = 4, Pierces = true },
-        new Gun { Name = "GREASE GUN", Note = "Five shots a pull and a big magazine.", Points = 1800, Model = "gun_grease", Hold = 1, Weight = 3f, AimTime = 0.5f, Burst = 5, Spread = 2.2f, Magazine = 9, Reload = 1.6f },
-        new Gun { Name = "PINEAPPLE", Note = "Boom. Two booms before a reload.", Points = 3000, Model = "gun_pineapple", Hold = 1, Weight = 4.5f, AimTime = 0.6f, Magazine = 2, Reload = 1.8f, Damage = 4, Blast = 2.4f }
+        new Gun { Name = "LUGER", Note = "Steady and honest.", Hold = 0, Weight = 1.7f, Cooldown = 0.45f },
+        new Gun { Name = "TOMMY GUN", Note = "Three shots a pull. Bosses hate it.", Points = 1200, Hold = 1, Weight = 2.6f, Cooldown = 0.85f, AimTime = 0.6f, Burst = 3, Spread = 1f },
+        new Gun { Name = "COLT", Note = "The quickest on the draw.", Points = 350, Hold = 2, Weight = 1f, Cooldown = 0.3f, AimTime = 0.36f },
+        new Gun { Name = "SAWED-OFF", Note = "A wide blast. Mind the bystanders!", Points = 600, Model = "gun_sawed_off", Hold = 1, Weight = 2.2f, Cooldown = 1.0f, AimTime = 0.5f, Pellets = 7, Spread = 7f },
+        new Gun { Name = "WHISPER", Note = "So quiet that they need longer to shoot back.", Points = 800, Model = "gun_whisper", Hold = 2, Weight = 1.3f, Cooldown = 0.45f, AimTime = 0.45f, Patience = 1.8f },
+        new Gun { Name = "HUNTING RIFLE", Note = "Goes through a whole row. Hits bosses hard.", Points = 2200, Model = "gun_rifle", Hold = 1, Weight = 3.8f, Cooldown = 1.1f, AimTime = 0.6f, Damage = 4, Pierces = true },
+        new Gun { Name = "GREASE GUN", Note = "Five shots a pull. Hold on tight.", Points = 1800, Model = "gun_grease", Hold = 1, Weight = 3f, Cooldown = 1.0f, AimTime = 0.5f, Burst = 5, Spread = 2.2f },
+        new Gun { Name = "PINEAPPLE", Note = "Boom. Then a long breath, then boom.", Points = 3000, Model = "gun_pineapple", Hold = 1, Weight = 4.5f, Cooldown = 1.4f, AimTime = 0.6f, Damage = 4, Blast = 2.4f }
     };
 
     public static Gun Current

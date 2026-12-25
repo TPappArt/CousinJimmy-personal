@@ -2,12 +2,12 @@ using UnityEngine;
 
 /// <summary>
 /// A grenade or a bottle of burning gin on its way to Jimmy. It flies in a high bow, slowly
-/// enough to be shot out of the sky. If it lands, only a dodge helps.
+/// enough to be shot out of the sky. There is no other way: if it lands, Jimmy is done.
 /// </summary>
 public class Thrown : MonoBehaviour
 {
-    private const float flightTime = 2.7f, bowHeight = 3.6f; // seconds, metres
-    private const float size = 2f;
+    private const float flightTime = 2.5f, bowHeight = 3.6f; // seconds, metres
+    private const float size = 2f, clockAbove = 1.1f;
     private const float reach = 2.8f;       // metres around the place where it lands
     private const float warnBefore = 0.9f;  // seconds
     private const float holdTime = 0.35f;   // it waits for the bullet that is on its way
@@ -18,6 +18,7 @@ public class Thrown : MonoBehaviour
     private bool hasWarned;
     private ShootTarget target;
     private ShotClock clock;
+    private Transform bullseye;
 
     public static void Throw(Vector3 from, string model)
     {
@@ -30,6 +31,10 @@ public class Thrown : MonoBehaviour
         thrown.from = from;
         thrown.to = player.transform.position + player.transform.forward * 0.8f;
         thrown.clock = GameManager.Instance.Hud.AddClock();
+
+        // It is a target now, and has to look like one.
+        thrown.bullseye = ModelLibrary.Prop("bullseye", null).transform;
+        thrown.bullseye.localScale = Vector3.zero;
 
         // A little bigger than it looks, for thumbs.
         obj.GetComponent<BoxCollider>().size *= 1.5f;
@@ -56,12 +61,15 @@ public class Thrown : MonoBehaviour
         transform.position = Vector3.Lerp(from, to, flown) + Vector3.up * bowHeight * 4f * flown * (1f - flown);
         transform.rotation = Quaternion.Euler(flown * 900f, flown * 200f, 0f);
         float left = (1f - flown) * flightTime;
-        clock.Show(transform.position, left, false);
+        clock.Show(transform.position + Vector3.up * clockAbove, left, false);
+        bullseye.position = transform.position;
+        bullseye.rotation = CameraManager.Instance.MainCamera.transform.rotation;
+        bullseye.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 12f) * 0.12f);
 
         if (!hasWarned && left < warnBefore)
         {
             hasWarned = true;
-            GameManager.Instance.RequestPlayerScript().Threaten(left);
+            GameManager.Instance.RequestPlayerScript().Alarm(left);
         }
 
         if (flown >= 1f)
@@ -93,5 +101,8 @@ public class Thrown : MonoBehaviour
     {
         if (clock != null)
             Destroy(clock.gameObject);
+
+        if (bullseye != null)
+            Destroy(bullseye.gameObject);
     }
 }
