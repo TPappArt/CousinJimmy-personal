@@ -226,13 +226,16 @@ public class LevelPhaseScript : MonoBehaviour
 
         foreach (EnemyScript enemy in wave)
         {
-            shots += Mathf.Min(enemy.Toughness, mostShots);
-            enemy.SetClock(enemy.Patience * (enemy.IsThrower ? firstPart : firstPart + partPerShot * shots));
+            // The first thrower does not wait at all, the next one until that has been shot.
+            if (!enemy.IsThrower)
+                shots += Mathf.Min(enemy.Toughness, mostShots);
+
+            enemy.SetClock(enemy.Patience * (firstPart + partPerShot * shots));
             enemy.IsHostile = true;
 
             // What he throws has to be shot too.
             if (enemy.IsThrower)
-                shots += 1f;
+                shots += Mathf.Min(enemy.Toughness, mostShots) + 1f;
         }
 
         if (builtClusters == null)
