@@ -142,7 +142,7 @@ public class BarPanels : MonoBehaviour
             RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : BarUi.Grey);
             Label(row, 22f, 320f, 30f, 22f, BarUi.White, gun.Name);
             Label(row, -2f, 330f, 20f, 14f, BarUi.White, gun.Note);
-            Label(row, -25f, 330f, 20f, 13f, BarUi.White, "Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
+            Label(row, -25f, 330f, 20f, 13f, BarUi.White, Arsenal.Feel(gun) + "   Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
 
             if (i == current)
                 BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "IN HAND");

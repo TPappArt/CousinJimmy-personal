@@ -33,13 +33,18 @@ public class GameManager : MonoBehaviour
     private float startTimeScale = 0f;
     private float newTimeScale = 0f;
     private Coroutine slowMoCo;
-    private const float dragSpeed = 1.7f;       // how much further than the finger the crosshair goes
+    private const float dragSpeed = 1.5f;       // how much further than the finger the crosshair goes
     private const float directAimFrom = 0.45f;  // part of the screen height
     private const float aboveFinger = 70f;
     private const float aimHelp = 0.3f;         // metres
     private const float ringDrain = 1.5f;       // rings a second
 
-    private Vector2 aimPosition = new Vector2(0f, 88f);
+    private const float lagPerWeight = 0.06f;   // seconds the crosshair trails behind
+    private const float fastestAim = 1400f;     // canvas units a second, divided by the weight
+
+    private Vector2 aimPosition = new Vector2(0f, 88f); // where the player wants to aim
+    private Vector2 crosshair = new Vector2(0f, 88f);   // where the gun has got to
+    private Vector2 aimVelocity;
     private Vector2 lastFinger;
     private int aimFinger = -1;
     private bool touchWasUsed, mouseHasMoved;
@@ -170,14 +175,26 @@ public class GameManager : MonoBehaviour
             ShowCrosshair(hovers);
 
             if (hovers)
+            {
                 AimWithMouse();
+                SwingGun();
+            }
 
             return;
         }
 
         helpFingerObj.alpha = 0f;
         ShowCrosshair(true);
-        Ray ray = Preview.AutoAims ? AimByItself() : AimsByTouch() ? AimWithTouch() : AimWithMouse();
+
+        if (Preview.AutoAims)
+            AimByItself();
+        else if (AimsByTouch())
+            AimWithTouch();
+        else
+            AimWithMouse();
+
+        SwingGun();
+        Ray ray = CameraManager.Instance.MainCamera.ScreenPointToRay(aimArrow.position);
 
         if (reloadLeft <= 0f && FindTarget(ray))
         {
@@ -196,6 +213,14 @@ public class GameManager : MonoBehaviour
         }
 
         aimArrowLoadImage.fillAmount = loadValueArrow;
+    }
+
+    // The crosshair follows the finger as quickly as the weight of the gun allows.
+    private void SwingGun()
+    {
+        float weight = Arsenal.Current.Weight;
+        crosshair = Vector2.SmoothDamp(crosshair, aimPosition, ref aimVelocity, weight * lagPerWeight, fastestAim / weight, Mathf.Max(Time.unscaledDeltaTime, 0.0001f));
+        aimArrow.anchoredPosition = crosshair;
     }
 
     private void ShowCrosshair(bool visible)
@@ -242,16 +267,13 @@ public class GameManager : MonoBehaviour
 #endif
     }
 
-    private Ray AimByItself()
+    private void AimByItself()
     {
         Camera view = CameraManager.Instance.MainCamera;
         Vector3 target;
 
-        if (!Preview.FindTarget(playerScript.transform.position, out target))
-            target = view.transform.position + Vector3.up;
-
-        aimArrow.position = view.WorldToScreenPoint(target);
-        return new Ray(view.transform.position, target - view.transform.position);
+        if (Preview.FindTarget(playerScript.transform.position, out target))
+            aimPosition = aimArrow.parent.InverseTransformPoint(view.WorldToScreenPoint(target));
     }
 
     private bool IsAimHeld()
@@ -284,7 +306,7 @@ public class GameManager : MonoBehaviour
 
     // Low on the screen a drag moves the crosshair from where it was, equally far in every
     // direction. A finger that comes down among the enemies takes the crosshair along.
-    private Ray AimWithTouch()
+    private void AimWithTouch()
     {
         Touch touch = Input.GetTouch(0);
         RectTransform canvas = (RectTransform)aimArrow.parent;
@@ -296,6 +318,8 @@ public class GameManager : MonoBehaviour
         {
             aimFinger = touch.fingerId;
             touchWasUsed = true;
+            aimPosition = crosshair;
+            aimVelocity = Vector2.zero;
 
             if (touch.position.y > Screen.height * directAimFrom)
                 aimPosition = finger + Vector2.up * aboveFinger;
@@ -308,12 +332,9 @@ public class GameManager : MonoBehaviour
         lastFinger = finger;
         aimPosition.x = Mathf.Clamp(aimPosition.x, -half.x + 15f, half.x - 15f);
         aimPosition.y = Mathf.Clamp(aimPosition.y, -half.y * 0.6f, half.y * 0.85f);
-        aimArrow.anchoredPosition = aimPosition;
-
-        return CameraManager.Instance.MainCamera.ScreenPointToRay(aimArrow.position);
     }
 
-    private Ray AimWithMouse()
+    private void AimWithMouse()
     {
         Vector2 movePos;
 
@@ -322,9 +343,7 @@ public class GameManager : MonoBehaviour
             Input.mousePosition, null,
             out movePos);
 
-        aimArrow.anchoredPosition = movePos;
-
-        return CameraManager.Instance.MainCamera.ScreenPointToRay(Input.mousePosition);
+        aimPosition = movePos;
     }
 
     public void OnStartGame()
