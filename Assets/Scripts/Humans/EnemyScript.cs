@@ -136,7 +136,7 @@ public class EnemyScript : HumanScript
 
         hearts = new GameObject("Hearts").transform;
         hearts.SetParent(transform, false);
-        hearts.localPosition = Vector3.up * 2.95f;
+        hearts.localPosition = Vector3.up * 3.1f;
 
         for (int i = 0; i < health; ++i)
         {
@@ -151,6 +151,10 @@ public class EnemyScript : HumanScript
     {
         isReacting = true;
         yield return new WaitForSecondsRealtime(Arsenal.Current.Burst * 0.1f + 0.08f);
+
+        // Jimmy is not there any more after a lost job.
+        if (GameManager.GameOver)
+            yield break;
 
         Vector3 from = transform.position, to = FindSpot();
         Quaternion facing = transform.rotation;

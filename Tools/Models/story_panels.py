@@ -448,7 +448,7 @@ def t3():
         a.place((x, 0, .6), 80)
         for e, dx, y, q in notes:
             st.move(e, (x - dx * (.4 + t), y + .2 * math.sin(t * 8 + q), .3), q + 160 * t, tilt=40 * math.sin(q), roll=30)
-        return dict(eye=(-.6, 1.2, 5.6), target=(-.6, 1.3, 0), fov=50, roll=3)
+        return dict(eye=(.1, 1.2, 5.8), target=(.1, 1.3, 0), fov=50, roll=3)
     return st, move
 
 
@@ -538,16 +538,16 @@ WORDS = dict(
     s_bang=('sound', 'BANG! BANG!', 44, COMIC_RED), s_miss=('left', 'Too slow!', 28),
     s_ok=('left', 'OK! OK!\nTake it!', 26),
     s_page=('caption', 'Page one: "First, take\na very clean bathtub."', 23), s_seven=('left', 'Seven to go.', 25),
-    d_sea=('right', 'The sea took\nyour page!', 25),
+    d_sea=('left', 'The sea took\nyour page!', 25),
     d_splash=('sound', 'SPLASH!', 60, '#8FE3FF'),
     d_wet=('caption', 'Page three.\nA little wet.', 25), d_thanks=('left', 'Thanks, sea.', 24),
-    m_six=('right', 'Page six!\nTake it, take it!', 25),
+    m_six=('left', 'Page six!\nTake it, take it!', 25),
     m_cards=('left', 'Seven? I lost\nit at cards...', 24),
     m_louie=('sound', "LUCKY LOUIE'S", 46, YELLOW), m_house=('caption', 'The house always wins. Until tonight.', 22),
-    t_who=('right', 'Who sold us the pages?\nThe guy who pours\nyour drinks!', 22),
+    t_who=('left', 'Who sold us the pages?\nThe guy who pours\nyour drinks!', 22),
     t_tony=('burst', 'TONY?!', 44),
     t_sorry=('left', "Sorry, cousin!\nIt's just business!", 24), t_run=('caption', 'Page eight is running away.', 23),
-    e_bar=('right', 'I only wanted\nmy own bar!', 24),
+    e_bar=('left', 'I only wanted\nmy own bar!', 24),
     e_secret=('caption', 'Page eight: "And the secret\ningredient is..."', 20),
     e_water=('left', 'Water.', 32),
     e_end=('sound', 'THE END', 52, YELLOW), e_tony=('caption', 'Tony washes the glasses. For thirty years.', 22))

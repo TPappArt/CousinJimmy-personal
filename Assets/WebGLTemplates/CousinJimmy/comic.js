@@ -61,7 +61,7 @@
   SCENES.docks = [[
     { name: "d1", frames: 12, size: [760, 480], box: [2.5, 1.5, 95, 33], shape: [0, 0, 100, 0, 100, 100, 0, 94], hold: 2500, time: 900,
       from: "translateY(-115%) rotate(3deg)",
-      words: [["d_sea", 57, 13, 195, 2, 600]] },
+      words: [["d_sea", 44, 11, 195, 2, 600]] },
     { name: "d2", frames: 14, size: [640, 640], box: [2.5, 34, 95, 36], shape: [0, 0, 100, 5, 100, 96, 0, 100], hold: 2000, time: 420,
       from: "scale(2.3) rotate(-14deg)",
       words: [["d_splash", 70, 14, 300, -7, 450]] },
@@ -79,25 +79,25 @@
       words: [["m_cards", 126, 14, 180, 3, 500]] },
     { name: "m3", frames: 14, size: [640, 560], box: [5, 44, 90, 51], shape: [0, 2, 100, 0, 99, 99, 1, 100], hold: 5000, time: 500, final: true,
       from: "scale(.2) rotate(25deg)", tilt: 2,
-      words: [["m_louie", 50, 5, 380, -4, 400], ["m_house", 50, 97, 370, -1, 1400]] }
+      words: [["m_louie", 50, 5, 380, -4, 400], ["m_house", 36, 97, 330, -1, 1400]] }
   ]];
 
   SCENES.tony = [[
     { name: "t1", frames: 12, size: [760, 480], box: [2.5, 1.5, 95, 36], shape: [0, 0, 100, 0, 100, 95, 0, 100], hold: 3400, time: 900,
       from: "translateY(-115%) rotate(-3deg)",
-      words: [["t_who", 52, 12, 245, 2, 600]] },
+      words: [["t_who", 46, 11, 245, 2, 600]] },
     { name: "t2", frames: 12, size: [420, 540], box: [39, 37.5, 58.5, 42], shape: [0, 3, 100, 0, 100, 97, 5, 100], hold: 1900, time: 380,
       from: "scale(2.3) rotate(-14deg)",
       words: [["t_tony", -4, 24, 260, -8, 250]] },
     { name: "t3", frames: 14, size: [640, 560], box: [5, 45, 90, 50], shape: [0, 1, 100, 0, 99, 100, 1, 99], hold: 5000, time: 600, final: true,
       from: "translateX(130%) skewX(-22deg)", tilt: -2,
-      words: [["t_sorry", 38, 8, 230, -3, 600], ["t_run", 56, 97, 320, 2, 1600]] }
+      words: [["t_sorry", 38, 8, 230, -3, 600], ["t_run", 36, 97, 300, 2, 1600]] }
   ]];
 
   SCENES.ending = [[
     { name: "e1", frames: 12, size: [760, 420], box: [2.5, 1.5, 95, 28], shape: [0, 0, 100, 0, 100, 92, 0, 100], hold: 2300, time: 500,
       from: "translateX(-130%) skewX(-22deg)",
-      words: [["e_bar", 45, 13, 180, -2, 500]] },
+      words: [["e_bar", 42, 12, 180, -2, 500]] },
     { name: "e2", frames: 12, size: [420, 540], box: [2.5, 30, 46.5, 39.5], shape: [0, 5, 100, 0, 94, 100, 0, 98], hold: 2700, time: 700,
       from: "translateY(-120%) rotate(-9deg)",
       words: [["e_secret", 52, 8, 232, -2, 500]] },

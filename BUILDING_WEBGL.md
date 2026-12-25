@@ -124,7 +124,11 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 ## Adding jobs, guns, drinks and models
 
 - **Jobs:** `Assets/Scripts/Jobs/JobCatalog.cs`. A job is a list of rooms, and a room is a line of text such as `"E -3 8; K 3 9"` (what, x, z). The comment above the list explains the letters. `JobBuilder.cs` turns it into a level. Keep bystanders at least 3.7 m from a powder keg, and covers at least 1.9 m from the middle.
-- **Guns:** `Assets/Scripts/Guns/Arsenal.cs`. Price, aiming time, burst, pellets, magazine and the rest are one line each.
-- **Trying a job:** add `?job=12` to the page address, with `&gun=6` for a gun and `&auto=1` to let the game aim. Nothing is saved then.
+- **Tough enemies:** a number after the letter (`E3`, `A2`) is how many pistol shots he takes. Without one, the job's `Muscle` pattern decides (`"112"`: every third man takes two). `D` is a dodger, `N` a marked man who dodges once, and bosses always dodge. The hats and vests are in `Assets/Scripts/Humans/EnemyLook.cs`.
+- **Guns:** `Assets/Scripts/Guns/Arsenal.cs`. Points for the blueprint, weight, aiming time, burst, pellets, magazine and the rest are one line each.
+- **Blueprints:** `Assets/Scripts/Guns/Blueprints.cs`. When they turn up, how many count at once, and what dodges, headshots, kegs and crates are worth. Scenery is in `JobCatalog.WorthOf`, enemies in `EnemyScript.Points`.
+- **Story:** `Assets/Scripts/Jobs/StoryCatalog.cs` has the words before every job, and which comic follows which job.
+- **Comic trailers:** `Tools/Models/story_panels.py` has the scenes and words, `trailer.py` renders and packs them, and `comic.js` in the WebGL template has the layout and timing. The first lines of `trailer.py` explain the commands.
+- **Trying a job:** add `?job=12` to the page address, with `&gun=6` for a gun and `&auto=1` to let the game aim. Nothing is saved then. `&bp=3` hides the blueprint of gun 3 in the job and works on another one, `&story=1` shows the story card.
 - **Drinks:** `Assets/Scripts/Hideout/Drinks.cs`.
 - **Models:** `Tools/Models/bar_props.py` makes all scenery and new guns. Run `python3 bar_props.py` to write them to `Assets/Resources/Models/Props`, together with the layout of the speakeasy (`Assets/Resources/Hideout.txt`). `bar_props.py hideout picture.png` draws a preview with Blender's `bpy` module.
