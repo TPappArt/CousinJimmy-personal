@@ -87,7 +87,7 @@ public class OptionsPopupScript : GenericPopupScript
         restorePurchasesButton.gameObject.SetActive(false);
         withdrawConsentButton.gameObject.SetActive(false);
         rateUsButton.gameObject.SetActive(false);
-        RectTransform place = (RectTransform)withdrawConsentButton.transform;
+        RectTransform place = (RectTransform)rateUsButton.transform;
 #else
         RectTransform place = (RectTransform)restorePurchasesButton.transform;
 #endif
@@ -95,7 +95,7 @@ public class OptionsPopupScript : GenericPopupScript
         ((RectTransform)reset.transform).anchoredPosition = place.anchoredPosition
             - (restorePurchasesButton.gameObject.activeSelf ? new Vector2(0f, 72f) : Vector2.zero);
 
-        BuildResetQuestion(place.parent);
+        BuildResetQuestion(withdrawConsentButton.transform.parent);
     }
 
     private void BuildResetQuestion(Transform parent)

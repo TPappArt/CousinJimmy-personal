@@ -79,8 +79,9 @@ public static class JobBuilder
             float side = i % 2 == 0 ? -1f : 1f;
             path.Add(Local(phase, step, 0f, front + 1f));
             path.Add(at);
-            path.Add(Local(phase, step, side * 0.9f, 5f));
-            path.Add(Local(phase, step, side * 0.6f, 9.5f));
+            path.Add(Local(phase, step, 0f, 3f)); // straight on, so that he faces the fight
+            path.Add(Local(phase, step, side * 0.8f, 6.5f));
+            path.Add(Local(phase, step, side * 0.5f, 10f));
             path.Add(Local(phase, step, 0f, back - 1f));
         }
 
@@ -297,7 +298,7 @@ public static class JobBuilder
     private static void Road(Transform step, Vector3 position)
     {
         float side = position.x < 0f ? -1f : 1f;
-        Slab(step, new Vector3(side * (width / 2f + 9.5f), -1.01f, position.z), new Vector3(20f, 1f, 4.6f));
+        Slab(step, new Vector3(side * (width / 2f + 9.5f), -1f, position.z), new Vector3(20f, 1f, 4.6f));
     }
 
     // Two pieces behind the fight and two at its sides. One of them has a colour.
@@ -401,7 +402,7 @@ public static class JobBuilder
     {
         Vector3 way = to - from;
         Transform bridge = Child(parent, "Bridge", (from + to) / 2f, Quaternion.LookRotation(way).eulerAngles.y);
-        Slab(bridge, new Vector3(0f, -1.01f, 0f), new Vector3(bridgeWidth, 1f, way.magnitude + overlap * 2f));
+        Slab(bridge, new Vector3(0f, -1f, 0f), new Vector3(bridgeWidth, 1f, way.magnitude + overlap * 2f));
     }
 
     private static void Trigger(Transform step)
