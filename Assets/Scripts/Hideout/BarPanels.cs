@@ -30,8 +30,8 @@ public class BarPanels : MonoBehaviour
         BarUi.Box(canvas, middle, Vector2.zero, new Vector2(520f, 880f), BarUi.Gold);
         RectTransform panel = BarUi.Box(canvas, middle, Vector2.zero, new Vector2(510f, 870f), new Color(0.17f, 0.095f, 0.075f, 1f)).rectTransform;
 
-        title = BarUi.Text(panel, top, new Vector2(0f, -42f), new Vector2(330f, 50f), 36f, BarUi.Gold, "");
-        cash = BarUi.Text(panel, top, new Vector2(0f, -78f), new Vector2(330f, 26f), 18f, BarUi.Cream, "");
+        title = BarUi.Text(panel, top, new Vector2(0f, -42f), new Vector2(330f, 50f), 36f, BarUi.White, "");
+        cash = BarUi.Text(panel, top, new Vector2(0f, -78f), new Vector2(330f, 26f), 18f, BarUi.White, "");
         BarUi.Button(panel, new Vector2(1f, 1f), new Vector2(-42f, -42f), new Vector2(54f, 54f), BarUi.Red, "X", 26f, Close);
 
         content = new GameObject("Content", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -87,7 +87,7 @@ public class BarPanels : MonoBehaviour
         title.text = "JOB BOARD";
         JobCatalog.Chapter chapter = JobCatalog.Chapters[page];
         RectTransform head = Row(0, 64f, ModelLibrary.ParseColor(chapter.Trim));
-        BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.Cream, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
+        BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.White, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
 
         if (page > 0)
             BarUi.Button(head, left, new Vector2(38f, 0f), new Vector2(56f, 48f), BarUi.Red, "<", 28f, () => Turn(-1));
@@ -102,8 +102,8 @@ public class BarPanels : MonoBehaviour
             bool open = JobCatalog.IsOpen(index), picked = GameManager.Instance.JobIndex == index;
 
             RectTransform row = BarUi.Box(content, top, new Vector2(0f, -246f - i * 118f), new Vector2(480f, 108f), picked ? BarUi.Green : open ? BarUi.Wood : BarUi.Grey).rectTransform;
-            Label(row, 26f, 300f, 34f, 23f, BarUi.Cream, (index + 1) + ". " + (open ? job.Name : "???"));
-            Label(row, -8f, 300f, 24f, 16f, BarUi.Gold, JobCatalog.Title(job.Type));
+            Label(row, 26f, 300f, 34f, 23f, BarUi.White, (index + 1) + ". " + (open ? job.Name : "???"));
+            Label(row, -8f, 300f, 24f, 16f, BarUi.White, JobCatalog.Title(job.Type));
 
             if (!open)
                 continue;
@@ -111,7 +111,7 @@ public class BarPanels : MonoBehaviour
             BarUi.Stars(row, left, new Vector2(62f, -35f), 24f, DataManager.Instance.StarsOf(index));
 
             if (picked)
-                BarUi.Text(row, right, new Vector2(-72f, 0f), new Vector2(120f, 40f), 22f, BarUi.Cream, "PICKED");
+                BarUi.Text(row, right, new Vector2(-72f, 0f), new Vector2(120f, 40f), 22f, BarUi.White, "PICKED");
             else
                 BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(116f, 58f), BarUi.Red, "PICK", 22f, () => Pick(index));
         }
@@ -140,16 +140,16 @@ public class BarPanels : MonoBehaviour
             Arsenal.Gun gun = Arsenal.All[i];
             bool owned = Arsenal.Owns(i);
             RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : BarUi.Grey);
-            Label(row, 22f, 320f, 30f, 22f, BarUi.Cream, gun.Name);
-            Label(row, -2f, 330f, 20f, 14f, BarUi.Gold, gun.Note);
-            Label(row, -25f, 330f, 20f, 13f, BarUi.Cream, "Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
+            Label(row, 22f, 320f, 30f, 22f, BarUi.White, gun.Name);
+            Label(row, -2f, 330f, 20f, 14f, BarUi.White, gun.Note);
+            Label(row, -25f, 330f, 20f, 13f, BarUi.White, "Aim " + gun.AimTime.ToString("0.0") + "s   Magazine " + gun.Magazine + "   Reload " + gun.Reload.ToString("0.0") + "s");
 
             if (i == current)
-                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.Cream, "IN HAND");
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "IN HAND");
             else if (owned)
                 BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), BarUi.Red, "TAKE", 20f, () => Take(index));
             else if (gun.Price == 0)
-                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.Cream, "FINISH MORE JOBS");
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.White, "FINISH MORE JOBS");
             else
                 BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 52f), CanPay(gun.Price) ? BarUi.Red : BarUi.Dark, "BUY " + gun.Price, 19f, () => BuyGun(index));
         }
@@ -187,17 +187,17 @@ public class BarPanels : MonoBehaviour
             BarUi.Box(row, left, new Vector2(46f, -4f), new Vector2(46f, 62f), new Color(1f, 1f, 1f, 0.35f));
             BarUi.Box(row, left, new Vector2(46f, -12f), new Vector2(38f, 40f), liquid);
 
-            TextMeshProUGUI name = BarUi.Text(row, left, new Vector2(215f, 20f), new Vector2(240f, 34f), 24f, BarUi.Cream, drink.Name);
-            TextMeshProUGUI note = BarUi.Text(row, left, new Vector2(215f, -18f), new Vector2(240f, 40f), 16f, BarUi.Gold, drink.Note);
+            TextMeshProUGUI name = BarUi.Text(row, left, new Vector2(215f, 20f), new Vector2(240f, 34f), 24f, BarUi.White, drink.Name);
+            TextMeshProUGUI note = BarUi.Text(row, left, new Vector2(215f, -18f), new Vector2(240f, 40f), 16f, BarUi.White, drink.Note);
             name.alignment = note.alignment = TextAlignmentOptions.Left;
 
             if (has)
-                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.Cream, "POURED");
+                BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "POURED");
             else if (Drinks.Current == Drinks.None)
                 BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 58f), CanPay(drink.Price) ? BarUi.Red : BarUi.Dark, "BUY " + drink.Price, 20f, () => BuyDrink(index));
         }
 
-        BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.Cream, "One drink a job. It works until the job is over, won or lost.");
+        BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.White, "One drink a job. It works until the job is over, won or lost.");
     }
 
     private void BuyDrink(int index)

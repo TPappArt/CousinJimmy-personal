@@ -32,16 +32,16 @@ public class JobHud : MonoBehaviour
         goalPlate.SetActive(false);
         ammoPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 46f), new Vector2(190f, 44f), BarUi.Dark).gameObject;
         stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -226f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
-        goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.Gold, "");
-        ammo = BarUi.Text(canvas, bottom, new Vector2(0f, 46f), new Vector2(400f, 40f), 24f, BarUi.Cream, "");
-        stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.Gold, "");
+        goal = BarUi.Text(canvas, middle, new Vector2(0f, 190f), new Vector2(470f, 76f), 32f, BarUi.White, "");
+        ammo = BarUi.Text(canvas, bottom, new Vector2(0f, 46f), new Vector2(400f, 40f), 24f, BarUi.White, "");
+        stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.White, "");
 
         bossBack = BarUi.Box(canvas, top, new Vector2(0f, -236f), new Vector2(360f, 26f), BarUi.Dark).rectTransform;
         bossWidth = 350f;
         bossBar = BarUi.Box(bossBack, new Vector2(0f, 0.5f), new Vector2(5f, 0f), new Vector2(bossWidth, 16f), BarUi.Red).rectTransform;
         bossBar.pivot = new Vector2(0f, 0.5f);
         bossBar.anchoredPosition = new Vector2(5f, 0f);
-        bossName = BarUi.Text(bossBack, middle, new Vector2(0f, 28f), new Vector2(360f, 30f), 22f, BarUi.Cream, "");
+        bossName = BarUi.Text(bossBack, middle, new Vector2(0f, 28f), new Vector2(360f, 30f), 22f, BarUi.White, "");
         bossBack.gameObject.SetActive(false);
     }
 
@@ -65,7 +65,6 @@ public class JobHud : MonoBehaviour
     public void ShowAmmo(int left, int size, bool reloading)
     {
         ammo.text = reloading ? "RELOADING..." : left + " / " + size;
-        ammo.color = reloading ? BarUi.Gold : BarUi.Cream;
     }
 
     public void ShowStash(int smashed, int all)

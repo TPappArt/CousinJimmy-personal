@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>Makes the signs, buttons and texts of the speakeasy screens in one style.</summary>
 public class BarUi
 {
-    public static readonly Color Cream = new Color(0.98f, 0.93f, 0.82f);
+    public static readonly Color White = Color.white;
     public static readonly Color Gold = new Color(1f, 0.79f, 0.27f);
     public static readonly Color Dark = new Color(0.13f, 0.075f, 0.06f, 0.96f);
     public static readonly Color Wood = new Color(0.38f, 0.21f, 0.14f);
@@ -15,12 +15,19 @@ public class BarUi
     public static readonly Color Grey = new Color(0.34f, 0.31f, 0.3f);
 
     private static TMP_FontAsset font;
+    private static Material letters;
     private static Sprite rounded;
 
     /// <summary>All texts use the font that the scene already has.</summary>
     public static void Init(TextMeshProUGUI sample)
     {
         font = sample.font;
+
+        // The font itself has an outline, which turns small letters into blobs.
+        letters = new Material(font.material);
+        letters.DisableKeyword("OUTLINE_ON");
+        letters.SetFloat("_OutlineWidth", 0f);
+        letters.SetFloat("_FaceDilate", 0.1f);
     }
 
     /// <summary>A canvas in units of a 540 wide phone screen.</summary>
@@ -75,6 +82,7 @@ public class BarUi
     {
         TextMeshProUGUI text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
         text.font = font;
+        text.fontSharedMaterial = letters;
         text.text = content;
         text.color = color;
         text.alignment = TextAlignmentOptions.Center;
@@ -103,7 +111,7 @@ public class BarUi
             onClick();
         });
 
-        Text(image.transform, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(14f, 8f), fontSize, Cream, label);
+        Text(image.transform, new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(14f, 8f), fontSize, White, label);
         return button;
     }
 

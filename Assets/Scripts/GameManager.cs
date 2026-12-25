@@ -33,9 +33,17 @@ public class GameManager : MonoBehaviour
     private float startTimeScale = 0f;
     private float newTimeScale = 0f;
     private Coroutine slowMoCo;
-    private Vector2 touchDeltaPos;
-    private float aimOnX = 0f;
-    private float aimOnY = 0f;
+    private const float dragSpeed = 1.7f;       // how much further than the finger the crosshair goes
+    private const float directAimFrom = 0.45f;  // part of the screen height
+    private const float aboveFinger = 70f;
+    private const float aimHelp = 0.3f;         // metres
+    private const float ringDrain = 1.5f;       // rings a second
+
+    private Vector2 aimPosition = new Vector2(0f, 88f);
+    private Vector2 lastFinger;
+    private int aimFinger = -1;
+    private bool touchWasUsed, mouseHasMoved;
+    private Vector3 firstMousePosition;
     private float loadValueArrow = 0f;
     private bool aimArrowActive = false;
     private int enemyKillCount = 0;
@@ -67,6 +75,7 @@ public class GameManager : MonoBehaviour
 #else
         Application.targetFrameRate = 120;
 #endif
+        firstMousePosition = Input.mousePosition;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
         Instance = this;
@@ -143,63 +152,83 @@ public class GameManager : MonoBehaviour
 
         if (!canShoot || GameOver)
         {
-            if(aimArrowActive)
-            {
+            if (aimArrowActive)
                 helpFingerObj.alpha = 0f;
-                aimArrow.gameObject.SetActive(false);
-                aimArrowActive = false;
-            }
+
+            ShowCrosshair(false);
+            return;
+        }
+
+        if (!IsAimHeld())
+        {
+            loadValueArrow = 0f;
+            aimArrowLoadImage.fillAmount = 0f;
+            aimFinger = -1;
+
+            // A mouse shows where it points before the button goes down.
+            bool hovers = MouseIsUsed();
+            ShowCrosshair(hovers);
+
+            if (hovers)
+                AimWithMouse();
 
             return;
         }
 
-        if (IsAimHeld())
+        helpFingerObj.alpha = 0f;
+        ShowCrosshair(true);
+        Ray ray = Preview.AutoAims ? AimByItself() : AimsByTouch() ? AimWithTouch() : AimWithMouse();
+
+        if (reloadLeft <= 0f && FindTarget(ray))
         {
-            if (!aimArrowActive)
+            loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
+
+            if (loadValueArrow >= 1f)
             {
-                aimArrow.gameObject.SetActive(true);
-                helpFingerObj.alpha = 0f;
-                aimArrowActive = true;
+                Fire();
+                loadValueArrow = 0f;
             }
-            Ray ray = Preview.AutoAims ? AimByItself() : AimsByTouch() ? AimWithTouch() : AimWithMouse();
-
-            if (Physics.Raycast(ray, out shootHit, Mathf.Infinity, ~ignoreLayerOnFire, QueryTriggerInteraction.Ignore))
-            {
-                //debugHitCube.position = shootHit.point;
-
-                if (IsTarget(shootHit) && reloadLeft <= 0f)
-                {
-                    loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
-
-                    if(loadValueArrow >= 1f)
-                    {
-                        Fire();
-                        loadValueArrow = 0f;
-                    }
-                }
-                else
-                {
-                    loadValueArrow = 0;
-                }
-            }
-            else
-            {
-                loadValueArrow = 0;
-            }
-
-            aimArrowLoadImage.fillAmount = loadValueArrow;
         }
         else
         {
-            if(aimArrowActive)
-            {
-                aimArrow.gameObject.SetActive(false);
-                loadValueArrow = 0;
-                aimOnX = 0f;
-                aimOnY = 88f;
-                aimArrowActive = false;
-            }
+            // Slipping off for a moment does not throw the whole ring away.
+            loadValueArrow = Mathf.Max(0f, loadValueArrow - Time.unscaledDeltaTime * ringDrain);
         }
+
+        aimArrowLoadImage.fillAmount = loadValueArrow;
+    }
+
+    private void ShowCrosshair(bool visible)
+    {
+        if (aimArrowActive == visible)
+            return;
+
+        aimArrowActive = visible;
+        aimArrow.gameObject.SetActive(visible);
+    }
+
+    // What is right under the crosshair counts first. A near miss counts too, but never
+    // for a bystander, and never for somebody behind a wall.
+    private bool FindTarget(Ray ray)
+    {
+        bool hitsSomething = Physics.Raycast(ray, out shootHit, Mathf.Infinity, ~ignoreLayerOnFire, QueryTriggerInteraction.Ignore);
+
+        if (hitsSomething && IsTarget(shootHit))
+            return true;
+
+        RaycastHit near;
+
+        if (!Physics.SphereCast(ray, aimHelp, out near, 60f, ~ignoreLayerOnFire, QueryTriggerInteraction.Ignore))
+            return false;
+
+        HumanBodyPartScript part = near.collider.GetComponent<HumanBodyPartScript>();
+        bool isEnemy = part != null && part.HumanParentScript is EnemyScript;
+
+        if (!isEnemy && near.collider.GetComponent<ShootTarget>() == null)
+            return false;
+
+        shootHit = near;
+        return true;
     }
 
     // Phones aim by dragging a finger, desktops point with the mouse. The browser
@@ -225,29 +254,61 @@ public class GameManager : MonoBehaviour
         return new Ray(view.transform.position, target - view.transform.position);
     }
 
-    private static bool IsAimHeld()
+    private bool IsAimHeld()
     {
         if (Preview.AutoAims)
             return true;
 
 #if UNITY_EDITOR || UNITY_STANDALONE || UNITY_WEBGL
-        return AimsByTouch() || Input.GetKey(KeyCode.Mouse0);
+        return AimsByTouch() || MouseIsUsed() && Input.GetKey(KeyCode.Mouse0);
 #else
         return AimsByTouch();
 #endif
     }
 
+    // Browsers also report a finger as a mouse, sometimes just after it was lifted.
+    private bool MouseIsUsed()
+    {
+#if UNITY_WEBGL || UNITY_EDITOR || UNITY_STANDALONE
+        if (Input.touchCount > 0)
+            touchWasUsed = true;
+
+        if (Input.mousePosition != firstMousePosition)
+            mouseHasMoved = true;
+
+        return mouseHasMoved && !touchWasUsed;
+#else
+        return false;
+#endif
+    }
+
+    // Low on the screen a drag moves the crosshair from where it was, equally far in every
+    // direction. A finger that comes down among the enemies takes the crosshair along.
     private Ray AimWithTouch()
     {
-        touchDeltaPos = Input.GetTouch(0).deltaPosition;
+        Touch touch = Input.GetTouch(0);
+        RectTransform canvas = (RectTransform)aimArrow.parent;
+        Vector2 half = canvas.rect.size * 0.5f;
+        float unitsPerPixel = canvas.rect.width / Screen.width;
+        Vector2 finger = touch.position * unitsPerPixel - half;
 
-        aimOnX += touchDeltaPos.x * 45f * Time.unscaledDeltaTime;
-        aimOnY += touchDeltaPos.y * 17f * Time.unscaledDeltaTime;
+        if (touch.fingerId != aimFinger)
+        {
+            aimFinger = touch.fingerId;
+            touchWasUsed = true;
 
-        aimOnX = Mathf.Clamp(aimOnX, -205f, 205f);
-        aimOnY = Mathf.Clamp(aimOnY, -250f, 410f);
+            if (touch.position.y > Screen.height * directAimFrom)
+                aimPosition = finger + Vector2.up * aboveFinger;
+        }
+        else
+        {
+            aimPosition += (finger - lastFinger) * dragSpeed;
+        }
 
-        aimArrow.anchoredPosition = new Vector2(aimOnX, aimOnY);
+        lastFinger = finger;
+        aimPosition.x = Mathf.Clamp(aimPosition.x, -half.x + 15f, half.x - 15f);
+        aimPosition.y = Mathf.Clamp(aimPosition.y, -half.y * 0.6f, half.y * 0.85f);
+        aimArrow.anchoredPosition = aimPosition;
 
         return CameraManager.Instance.MainCamera.ScreenPointToRay(aimArrow.position);
     }

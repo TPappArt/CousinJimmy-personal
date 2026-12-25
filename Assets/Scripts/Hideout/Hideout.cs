@@ -70,9 +70,9 @@ public class Hideout : MonoBehaviour
         home = BarUi.Canvas("HomeCanvas", 1);
 
         RectTransform card = BarUi.Box(home, bottom, new Vector2(0f, 262f), new Vector2(440f, 104f), BarUi.Dark).rectTransform;
-        jobTitle = BarUi.Text(card, top, new Vector2(0f, -30f), new Vector2(410f, 38f), 27f, BarUi.Gold, "");
-        jobNote = BarUi.Text(card, top, new Vector2(0f, -60f), new Vector2(410f, 26f), 17f, BarUi.Cream, "");
-        drinkNote = BarUi.Text(card, top, new Vector2(0f, -84f), new Vector2(410f, 22f), 15f, new Color(0.62f, 0.9f, 0.76f), "");
+        jobTitle = BarUi.Text(card, top, new Vector2(0f, -30f), new Vector2(410f, 38f), 27f, BarUi.White, "");
+        jobNote = BarUi.Text(card, top, new Vector2(0f, -60f), new Vector2(410f, 26f), 17f, BarUi.White, "");
+        drinkNote = BarUi.Text(card, top, new Vector2(0f, -84f), new Vector2(410f, 22f), 15f, BarUi.White, "");
 
         BarUi.Button(home, bottom, new Vector2(0f, 166f), new Vector2(300f, 70f), BarUi.Red, "START THE JOB", 30f, StartJob);
 
