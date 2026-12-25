@@ -25,7 +25,7 @@ public static class StoryCatalog
         new Card(Tony, "Terrible, cousin. Just terrible. I heard nothing, I was asleep. Try the guys with the fancy cars?"),
         new Card(Jimmy, "One of the car guys talked. Fat Sal is having dinner. I'm not invited, so I'm coming."),
         new Card(Jimmy, "Sal's boys drink at happy hour. Two for one. That goes for me too."),
-        new Card(Nonna, "Fat Sal has a page! He jumps around when you shoot at him. He is fat, not slow. Hit him again!"),
+        new Card(Nonna, "Fat Sal has a page! He runs around when you shoot at him. He is fat, not slow. Hit him again!"),
         // Bar Row
         new Card(Tony, "Page one, wow! You'll never find the others, though. I mean... good luck!"),
         new Card(Jimmy, "Bar Row sells something that smells like Nonna's kitchen. Somebody is cooking from page two."),
@@ -55,12 +55,12 @@ public static class StoryCatalog
         new Card(Jimmy, "His wine cellar is bigger than our street. Was."),
         new Card(Tony, "Someone cut the power up there. Go in through the dark, it's perfectly safe. Bye!"),
         new Card(Jimmy, "The butler always did it. Everybody knows that."),
-        new Card(Nonna, "Moretti jumps like a goat, I danced with him in '98. Page six, Jimmy. Finish it."),
+        new Card(Nonna, "Moretti is quick on his feet, I danced with him in '98. Page six, Jimmy. Finish it."),
         // The Casino
-        new Card(Jimmy, "Lucky Louie won page seven at cards. His men are quick. They jump when I hit them."),
+        new Card(Jimmy, "Lucky Louie won page seven at cards. His men are quick. They run when I hit them."),
         new Card(Tony, "The casino? Oh no no. Boring place. Stay home, cousin, have a drink!"),
         new Card(Nonna, "He serves my moonshine in tiny glasses. TINY. Break everything."),
-        new Card(Jimmy, "One of the card sharks saw the thief. He is shy, so he will jump once. Then we talk."),
+        new Card(Jimmy, "One of the card sharks saw the thief. He is shy, so he will run once. Then we talk."),
         new Card(Jimmy, "Lucky Louie, page seven. Let's see how long luck lasts with holes in it."),
         // Tony's Place
         new Card(Nonna, "My own grandson! Tony! No dessert for him until he is fifty."),

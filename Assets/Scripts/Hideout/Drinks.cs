@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>The drinks at the bar. One at a time, and it is gone after the job.</summary>
 public static class Drinks
 {
@@ -25,6 +27,13 @@ public static class Drinks
         get { return DataManager.Instance.CurrentGlobalData.Drink; }
     }
 
+    /// <summary>The bar gets dearer with every chapter, because the jobs pay more too.</summary>
+    public static int PriceOf(int drink)
+    {
+        int chapter = DataManager.Instance.CurrentGlobalData.LevelIndex / JobCatalog.JobsPerChapter;
+        return All[drink].Price + All[drink].Price * Mathf.Min(chapter, 7) * 3 / 10 / 5 * 5;
+    }
+
     public static bool Has(int drink)
     {
         return Current == drink;
@@ -32,7 +41,7 @@ public static class Drinks
 
     public static bool Buy(int drink)
     {
-        if (Current != None || !DataManager.Instance.Pay(All[drink].Price))
+        if (Current != None || !DataManager.Instance.Pay(PriceOf(drink)))
             return false;
 
         DataManager.Instance.CurrentGlobalData.Drink = drink;

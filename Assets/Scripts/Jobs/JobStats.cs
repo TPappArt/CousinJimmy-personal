@@ -29,7 +29,7 @@ public static class JobStats
 
     public static int Bonus(int job)
     {
-        int bonus = 30 + job * 6 + (JobCatalog.All[job].Type == JobType.Boss ? 100 : 0);
+        int bonus = 30 + job * 4 + (JobCatalog.All[job].Type == JobType.Boss ? 100 : 0);
         return FirstTime ? bonus : bonus / 3;
     }
 }

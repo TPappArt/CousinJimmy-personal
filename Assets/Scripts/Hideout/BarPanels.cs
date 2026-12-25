@@ -233,7 +233,7 @@ public class BarPanels : MonoBehaviour
             if (has)
                 BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 40f), 19f, BarUi.White, "POURED");
             else if (Drinks.Current == Drinks.None)
-                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 58f), CanPay(drink.Price) ? BarUi.Red : BarUi.Dark, "BUY " + drink.Price, 20f, () => BuyDrink(index));
+                BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 58f), CanPay(Drinks.PriceOf(i)) ? BarUi.Red : BarUi.Dark, "BUY " + Drinks.PriceOf(i), 20f, () => BuyDrink(index));
         }
 
         BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.White, "One drink a job. It works until the job is over, won or lost.");

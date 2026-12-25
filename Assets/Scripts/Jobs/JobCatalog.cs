@@ -190,7 +190,7 @@ public static class JobCatalog
             "P -3 7.7; E -3.6 9; E -2.2 9.8; D 3.4 9",
             "@mansion E -3.4 9; T 0.6 10.6; E 3.4 9; H 0.4 10.4",
             "A -3.8 9; C -3.8 7.9; F -2.2 9; E^ 3.4 10",
-            "F -1.6 10.4; N 0 11; F 1.6 10.4; E -4 9; E 4 9" } },
+            "F -2.4 9.6; N 0 11; F 2.4 9.6; E -4 9; E 4 9" } },
         new Job { Name = "Don Moretti", Muscle = "23", Type = JobType.Boss, Patience = 4.8f, Rooms = new[] {
             "@park E -3.6 9.4; E -2.2 10; D 3 9",
             "@street E 3 9; V4 -4.8 11.7",

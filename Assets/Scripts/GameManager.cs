@@ -609,7 +609,7 @@ public class GameManager : MonoBehaviour
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 #endif
         GameOver = true;
-        Preview.Report("job " + (JobIndex + 1) + " lost, " + FailReason);
+        Preview.Report("job " + (JobIndex + 1) + " lost, dodges " + dodgesPaid + ", kills " + JobStats.Kills + ", " + FailReason);
         Hud.Finish(0);
         Blueprints.EndJob(false);
         EmptyGlass();
@@ -642,7 +642,7 @@ public class GameManager : MonoBehaviour
             gatheredCurrency *= 2;
 
         Hud.Finish(JobStats.Stars);
-        Preview.Report("job " + (JobIndex + 1) + " won, stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
+        Preview.Report("job " + (JobIndex + 1) + " won, dodges " + dodgesPaid + ", stars " + JobStats.Stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots
             + ", points " + Blueprints.Earned + ", blueprint " + Blueprints.FoundNow + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
         data.CurrentGlobalData.Drink = Drinks.None;
         data.FinishJob(JobIndex, JobStats.Stars);

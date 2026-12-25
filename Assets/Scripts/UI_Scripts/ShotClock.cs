@@ -39,6 +39,12 @@ public class ShotClock : MonoBehaviour
         full = Mathf.Max(full, seconds);
         bool isSoon = seconds < soon;
 
+        // Somebody at the edge keeps his clock on the screen.
+        float edge = size * 0.55f * rect.lossyScale.x;
+
+        if (place.x > -edge && place.x < Screen.width + edge)
+            place.x = Mathf.Clamp(place.x, edge, Screen.width - edge);
+
         rect.position = new Vector3(place.x, place.y, 0f);
         rect.localScale = place.z <= 0f ? Vector3.zero : Vector3.one * (isSoon ? 1.15f + Mathf.Sin(Time.unscaledTime * 18f) * 0.1f : 1f);
         ring.fillAmount = Mathf.Clamp01(seconds / Mathf.Max(full, 0.1f));

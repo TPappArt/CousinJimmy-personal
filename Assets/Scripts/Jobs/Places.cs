@@ -63,11 +63,16 @@ public class Places
 
         for (int s = -1; s <= 1; s += 2)
         {
-            JobBuilder.Piece(step, "white hedge", new Vector3(s * 6.6f, JobBuilder.Ground, 9f), -s * 90f);
+            JobBuilder.Piece(step, "white hedge", new Vector3(s * (s == side ? 8.8f : 6.6f), JobBuilder.Ground, 9f), -s * 90f);
+            JobBuilder.Piece(step, "Tree_2", new Vector3(s * 8.2f, JobBuilder.Ground, 5f), 0f);
+
+            // Jimmy goes round this side, and a tree there would hide him.
+            if (s == side)
+                continue;
+
             JobBuilder.Piece(step, "Bench", new Vector3(s * 6.2f, JobBuilder.Ground, 12.4f), s * 90f);
             JobBuilder.Piece(step, "Lamp", new Vector3(s * 6.2f, JobBuilder.Ground, 15f), 0f);
             JobBuilder.Piece(step, "Tree_1", new Vector3(s * 8.2f, JobBuilder.Ground, 17f), 0f);
-            JobBuilder.Piece(step, "Tree_2", new Vector3(s * 7.6f, JobBuilder.Ground, 5f), 0f);
             JobBuilder.Piece(step, "Tree_2", new Vector3(s * 5.4f, JobBuilder.Ground, 19.6f), 0f);
         }
     }
