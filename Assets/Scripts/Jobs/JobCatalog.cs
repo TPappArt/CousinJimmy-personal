@@ -172,7 +172,7 @@ public static class JobCatalog
             "D -2.4 9.6; D 3 9" } },
         new Job { Name = "House rules", Type = JobType.Hostages, Muscle = "12", Patience = 5f, Rooms = new[] {
             "F -4 9; E -2.6 9.4; E 3 9; F 4.4 9.4",
-            "F -3 9; E -4.4 9.6; F 2.2 9; E 3.6 9.4",
+            "F -4.2 9; E -2.6 9.6; F 2.2 9; E 3.6 9.4",
             "E3 0.8 11; F -2.4 9.4; E -4 9; F 3 9; E 4.4 9.6" } },
         new Job { Name = "Jackpot", Type = JobType.Stash, Muscle = "123", Patience = 4.8f, Rooms = new[] {
             "S -3.4 8; S -4.4 9; E^ -3.4 11; E 3.4 9; S 2.2 8",

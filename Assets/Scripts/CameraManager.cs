@@ -16,10 +16,31 @@ public class CameraManager : MonoBehaviour
     private CinemachineOrbitalTransposer bulletTransposer;
     private float bulletCameraTrans;
 
+    private const float sceneView = 60f;                        // degrees, from top to bottom
+    private const float fightWidth = 0.36f, menuWidth = 0.32f;  // half of what is in view, one metre ahead
+    private float fittedAspect;
+
     private void Awake()
     {
         Instance = this;
         bulletTransposer = ReturnCameraByType(CameraType.BulletCamera).GetCinemachineComponent<CinemachineOrbitalTransposer>();
+    }
+
+    // A tall phone shows less of the sides, and then somebody at the edge of a fight could not be
+    // seen or hit. So the cameras open up until a fixed width fits.
+    private void Update()
+    {
+        if (Mathf.Approximately(fittedAspect, MainCamera.aspect))
+            return;
+
+        fittedAspect = MainCamera.aspect;
+
+        foreach (CinemachineVirtualCamera view in allGameCameras)
+        {
+            float halfWidth = view == ReturnCameraByType(CameraType.GameplayCamera) ? fightWidth : menuWidth;
+            float halfHeight = Mathf.Max(halfWidth / fittedAspect, Mathf.Tan(sceneView * 0.5f * Mathf.Deg2Rad));
+            view.m_Lens.FieldOfView = Mathf.Atan(halfHeight) * 2f * Mathf.Rad2Deg;
+        }
     }
 
     private CinemachineVirtualCamera ReturnCameraByType(CameraType type)

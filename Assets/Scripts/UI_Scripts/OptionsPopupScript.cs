@@ -101,7 +101,7 @@ public class OptionsPopupScript : GenericPopupScript
     private void BuildResetQuestion(Transform parent)
     {
         Image back = new GameObject("ResetQuestion", typeof(RectTransform)).AddComponent<Image>();
-        back.color = BarUi.Dark;
+        back.color = new Color(BarUi.Dark.r, BarUi.Dark.g, BarUi.Dark.b, 1f);
         back.rectTransform.SetParent(parent, false);
         back.rectTransform.sizeDelta = new Vector2(400f, 330f);
         back.rectTransform.anchoredPosition = new Vector2(0f, 20f);
