@@ -23,6 +23,12 @@ public static class Arsenal
         public float Patience;       // extra seconds before enemies shoot
     }
 
+    /// <summary>Enemies wait a little longer for the heavy guns, so that slow is not hopeless.</summary>
+    public static float PatienceFor(Gun gun)
+    {
+        return gun.Patience + Mathf.Max(0f, gun.Weight - 1.7f) * 0.4f;
+    }
+
     /// <summary>The weight in a word, for the gun cabinet.</summary>
     public static string Feel(Gun gun)
     {
@@ -38,9 +44,9 @@ public static class Arsenal
         new Gun { Name = "COLT", Note = "The quickest on the draw.", Hold = 2, Weight = 1f, AimTime = 0.36f, Magazine = 6 },
         new Gun { Name = "SAWED-OFF", Note = "A wide blast. Mind the bystanders!", Price = 300, Model = "gun_sawed_off", Hold = 1, Weight = 2.2f, AimTime = 0.5f, Pellets = 7, Spread = 7f, Magazine = 2, Reload = 1.3f },
         new Gun { Name = "WHISPER", Note = "So quiet that they need longer to shoot back.", Price = 550, Model = "gun_whisper", Hold = 2, Weight = 1.3f, AimTime = 0.45f, Magazine = 7, Patience = 1.8f },
-        new Gun { Name = "HUNTING RIFLE", Note = "Goes through a whole row. Hits bosses hard.", Price = 900, Model = "gun_rifle", Hold = 1, Weight = 3.8f, AimTime = 0.8f, Magazine = 4, Reload = 1.4f, Damage = 4, Pierces = true },
+        new Gun { Name = "HUNTING RIFLE", Note = "Goes through a whole row. Hits bosses hard.", Price = 900, Model = "gun_rifle", Hold = 1, Weight = 3.8f, AimTime = 0.6f, Magazine = 4, Reload = 1.4f, Damage = 4, Pierces = true },
         new Gun { Name = "GREASE GUN", Note = "Five shots a pull and a big magazine.", Price = 1300, Model = "gun_grease", Hold = 1, Weight = 3f, AimTime = 0.5f, Burst = 5, Spread = 2.2f, Magazine = 9, Reload = 1.6f },
-        new Gun { Name = "PINEAPPLE", Note = "Boom. Two booms before a reload.", Price = 2000, Model = "gun_pineapple", Hold = 1, Weight = 4.5f, AimTime = 0.75f, Magazine = 2, Reload = 1.8f, Damage = 4, Blast = 2.4f }
+        new Gun { Name = "PINEAPPLE", Note = "Boom. Two booms before a reload.", Price = 2000, Model = "gun_pineapple", Hold = 1, Weight = 4.5f, AimTime = 0.6f, Magazine = 2, Reload = 1.8f, Damage = 4, Blast = 2.4f }
     };
 
     public static Gun Current

@@ -67,7 +67,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Seconds that the gun and the drink give on top of the patience of the enemies.</summary>
     public float ExtraPatience
     {
-        get { return Arsenal.Current.Patience + (Drinks.Has(Drinks.SlowGin) ? 2f : 0f); }
+        get { return Arsenal.PatienceFor(Arsenal.Current) + (Drinks.Has(Drinks.SlowGin) ? 2f : 0f); }
     }
 
     //[SerializeField] private Transform debugHitCube;
