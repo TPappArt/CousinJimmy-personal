@@ -240,7 +240,7 @@ public static class JobCatalog
             "@street E 3 9; V4 -4.8 11.7",
             "@roof E3 0.8 10.4; E -3.4 9; R 3.6 9.2",
             "@street O -3.2 9.4; V4 4.8 11.7",
-            "A -4 9; C -4 7.9; E -2.2 10; A 2.6 9.4; C 2.6 8.3; E 4.2 9.4" } },
+            "A1 -4 9; C -4 7.9; E2 -2.2 10; A1 2.6 9.4; C 2.6 8.3; E3 4.2 9.4" } },
         new Job { Name = "Unpaid bill", Type = JobType.Blackout, Muscle = "122", Patience = 4.8f, Rooms = new[] {
             "D -3 9; E 3 9.4",
             "@station E -3 9; O 3.4 9.6",
