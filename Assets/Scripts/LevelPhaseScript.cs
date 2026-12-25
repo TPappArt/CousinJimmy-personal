@@ -69,7 +69,8 @@ public class LevelPhaseScript : MonoBehaviour
 
     private int ShotsFor(int clusterIndex)
     {
-        int shots = 0;
+        // The whiskey crates in the room take a shot each too.
+        int shots = builtClusters == null ? 0 : builtClusters[clusterIndex].Stash.Length;
 
         foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
             shots += enemy.Toughness;
