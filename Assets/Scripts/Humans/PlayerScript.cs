@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using DG.Tweening;
 using UnityEngine;
 
 public class PlayerScript : HumanScript
@@ -25,6 +26,28 @@ public class PlayerScript : HumanScript
         {
             torsoToRotate.localRotation = torsoRotation;
         }
+    }
+
+    private const float paceChange = 2.5f; // a second
+    private float pace = 1f, wantedPace = 1f;
+
+    /// <summary>How quickly he goes along his path, on top of the slow motion.</summary>
+    public void SetPace(float newPace)
+    {
+        wantedPace = newPace;
+    }
+
+    // His legs keep the same pace, so that he does not slide.
+    private void Update()
+    {
+        if (IsDead)
+            return;
+
+        pace = Mathf.MoveTowards(pace, wantedPace, Mathf.Min(Time.unscaledDeltaTime, 0.1f) * paceChange);
+        humanAnimator.speed = pace;
+
+        if (moveSequence != null && moveSequence.IsActive())
+            moveSequence.timeScale = pace;
     }
 
     private float safeUntil;

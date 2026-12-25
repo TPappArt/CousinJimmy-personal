@@ -97,11 +97,16 @@ public class DataManager : MonoBehaviour
         CurrentGlobalData = new GlobalData();
         JsonUtility.FromJsonOverwrite(jsonData, CurrentGlobalData);
 
-        // Older saves know fewer guns and no stars.
+        MakeRoom();
+        Preview.Prepare(CurrentGlobalData);
+    }
+
+    // Older saves know fewer guns and no stars.
+    private void MakeRoom()
+    {
         Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
         Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
         Blueprints.Upgrade(CurrentGlobalData);
-        Preview.Prepare(CurrentGlobalData);
     }
 
     private void WriteToFile(string json)
@@ -134,6 +139,28 @@ public class DataManager : MonoBehaviour
             Debug.LogWarning("Savegame file not found !");
             return string.Empty;
         }
+    }
+
+    /// <summary>Back to the first job with empty pockets. Only the settings stay.</summary>
+    public void ResetGame()
+    {
+        GlobalData old = CurrentGlobalData;
+
+        CurrentGlobalData = new GlobalData
+        {
+            SoundValue = old.SoundValue,
+            MusicValue = old.MusicValue,
+            HapticsValue = old.HapticsValue,
+            BloodValue = old.BloodValue,
+            LegalTermsAccepted = old.LegalTermsAccepted,
+            NoAds = old.NoAds,
+            PurchasesRestored = old.PurchasesRestored
+        };
+
+        MakeRoom();
+        CurrentGlobalData.PlayerLockedGunsData[0] = 1;
+        JobCatalog.Picked = -1;
+        SaveGlobalData();
     }
 
     public void DeleteAllData()

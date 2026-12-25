@@ -77,6 +77,8 @@ public class Hideout : MonoBehaviour
 
         BarUi.Button(home, bottom, new Vector2(0f, 166f), new Vector2(300f, 70f), BarUi.Red, "START THE JOB", 30f, AskForJob);
 
+        BarUi.Button(home, new Vector2(0f, 1f), new Vector2(84f, -62f), new Vector2(136f, 54f), BarUi.Wood, "OPTIONS", 20f, () => GameUiManager.Instance.OpenOptions());
+
         string[] labels = { "JOBS", "GUNS", "DRINKS", "CLOTHES" };
         Color[] colors = { BarUi.Wood, BarUi.Wood, BarUi.Wood, BarUi.Wood };
 

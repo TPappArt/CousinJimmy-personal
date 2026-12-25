@@ -8,15 +8,18 @@ public class EnemyScript : HumanScript
     [SerializeField] private GameObject enemySkin;
     [SerializeField] private GameObject angerParticle;
 
-    private const float hiddenDepth = 2.4f, riseTime = 0.35f, nextShot = 2.4f;
+    private const float nextShot = 2.4f;
     private const float stagger = 0.7f;        // seconds that a hit gives Jimmy
-    private const float dodgeTime = 0.45f, waistHeight = 1.2f;
+    private const float runSpeed = 6.5f, turnTime = 0.18f, runLean = 9f;
 
     /// <summary>Real seconds between seeing Jimmy and shooting him.</summary>
     [HideInInspector] public float Patience = 5f;
 
     public bool IsBoss { get; private set; }
     public bool IsMarked { get; private set; }
+
+    /// <summary>He only comes when all others of his fight are down.</summary>
+    public bool IsBackup { get; private set; }
 
     /// <summary>How many shots of the pistol he takes. 0 until somebody decides.</summary>
     public int Toughness { get; private set; }
@@ -28,7 +31,7 @@ public class EnemyScript : HumanScript
     public int Points { get { return IsBoss ? 100 : 10 * Toughness; } }
 
     private int health = 1, fullHealth = 1;
-    private bool dodges, isDodging, isReacting;
+    private bool dodges, isRunning, isReacting;
     private float untilShot;
     private float roomPatience;
     private Transform hearts;
@@ -40,14 +43,14 @@ public class EnemyScript : HumanScript
     private Transform playerBodyPartToShoot;
     private bool lookAtPlayer;
     private Vector3 lookPos;
-    private Quaternion lookRotation;
 
-    /// <summary>Waits behind his cover until Jimmy is near, and then pops up.</summary>
-    public EnemyScript Hide()
+    /// <summary>Waits out of sight, and runs to his place when it is his turn.</summary>
+    public EnemyScript ComeFrom(Vector3 place, bool isBackup)
     {
         isHidden = true;
+        IsBackup = isBackup;
         standingAt = transform.localPosition;
-        transform.localPosition = standingAt + Vector3.down * hiddenDepth;
+        transform.localPosition = place;
         return this;
     }
 
@@ -76,7 +79,7 @@ public class EnemyScript : HumanScript
 
     /// <summary>
     /// 1 falls at the first shot, 2 wears a bowler hat and 3 an iron vest. A dodger, with his
-    /// red headband, jumps to another spot whenever he is hit. The first decision counts.
+    /// red headband, runs to another spot whenever he is hit. The first decision counts.
     /// </summary>
     public EnemyScript Toughen(int shots, bool isDodger = false)
     {
@@ -145,8 +148,8 @@ public class EnemyScript : HumanScript
         }
     }
 
-    // The rest of a burst still hits him, and then he turns a cartwheel to another spot. The
-    // clock starts again there, so a better gun means fewer jumps and not less time.
+    // The rest of a burst still hits him, and then he runs for another spot. The clock starts
+    // again there, so a better gun means fewer runs and not less time.
     private IEnumerator DodgeCo()
     {
         isReacting = true;
@@ -156,71 +159,103 @@ public class EnemyScript : HumanScript
         if (GameManager.GameOver)
             yield break;
 
-        Vector3 from = transform.position, to = FindSpot();
-        Quaternion facing = transform.rotation;
-        Vector3 waist = Vector3.up * waistHeight * transform.localScale.y;
-        float turn = Vector3.Dot(to - from, transform.right) > 0f ? -360f : 360f;
-        isDodging = true;
+        yield return RunCo(FindSpot());
+        isReacting = false;
+        untilShot = Mathf.Max(untilShot, Patience);
+        GameManager.Instance.OnEnemyDodged();
+    }
 
-        if (hearts != null)
-            hearts.gameObject.SetActive(false);
+    // Turns to where he goes, runs there and turns back to Jimmy. All of it in real time: the
+    // slow motion is only how Jimmy sees the rest.
+    private IEnumerator RunCo(Vector3 to)
+    {
+        Vector3 from = transform.position, way = to - from;
+        way.y = 0f;
 
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / dodgeTime)
+        if (way.magnitude < 0.3f)
+            yield break;
+
+        isRunning = true;
+        humanAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        UpdateHumanState(2);
+
+        Quaternion ahead = Quaternion.LookRotation(way) * Quaternion.Euler(runLean, 0f, 0f);
+        float time = way.magnitude / runSpeed + turnTime;
+
+        for (float t = 0f; t < time && !GameManager.GameOver; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f))
         {
-            float smooth = Mathf.SmoothStep(0f, 1f, t);
-            Quaternion roll = Quaternion.AngleAxis(turn * smooth, facing * Vector3.forward);
-            transform.rotation = roll * facing;
-            transform.position = Vector3.Lerp(from, to, smooth) + Vector3.up * Mathf.Sin(Mathf.PI * t) * 0.6f + waist - roll * waist;
+            float part = t / time;
+            transform.position = Vector3.Lerp(from, to, Mathf.Lerp(part, Mathf.SmoothStep(0f, 1f, part), 0.5f));
+            float turned = Mathf.SmoothStep(0f, 1f, Mathf.Min(t, time - t) / turnTime);
+            transform.rotation = Quaternion.Slerp(TowardsJimmy(), ahead, turned);
             yield return null;
         }
 
         transform.position = to;
-        transform.rotation = facing;
-        isDodging = isReacting = false;
-        untilShot = Mathf.Max(untilShot, Patience);
+        transform.rotation = TowardsJimmy();
+        UpdateHumanState(1);
+        isRunning = false;
+        yield return new WaitForSecondsRealtime(turnTime);
 
-        if (hearts != null)
-            hearts.gameObject.SetActive(true);
-
-        GameManager.Instance.OnEnemyDodged();
+        if (!isRunning)
+            humanAnimator.updateMode = AnimatorUpdateMode.Normal;
     }
 
-    // Somewhere else in the room, in front of Jimmy and not on top of anybody.
+    private Quaternion TowardsJimmy()
+    {
+        lookPos = playerBodyPartToShoot.position - transform.position;
+        lookPos.y = 0;
+        return Quaternion.LookRotation(lookPos);
+    }
+
+    // Somewhere else on the step, in front of Jimmy, not on top of anybody and with nothing in
+    // the way there.
     private Vector3 FindSpot()
     {
-        Vector3 here = transform.position, best = here;
-        Vector3 player = GameManager.Instance.RequestPlayerScript().transform.position;
+        Vector3 here = transform.localPosition, best = here;
+        Vector3 player = transform.parent.InverseTransformPoint(GameManager.Instance.RequestPlayerScript().transform.position);
         float bestScore = 0f;
 
         for (int i = 0; i < 24; ++i)
         {
             Vector3 spot = here;
-            spot.x = transform.parent.position.x + Random.Range(-3.8f, 3.8f);
-            spot.z = Mathf.Clamp(standingAt.z + transform.parent.position.z + Random.Range(-1.5f, 1.5f), player.z + 6.5f, player.z + 15f);
+            spot.x = Random.Range(-3.8f, 3.8f);
+            spot.z = Mathf.Clamp(standingAt.z + Random.Range(-1.5f, 1.5f), player.z + 6.5f, player.z + 15f);
             float far = Mathf.Abs(spot.x - here.x);
             float score = Mathf.Min(far, 3.5f) + Random.value;
 
-            if (far < 2f || score <= bestScore || Physics.CheckCapsule(spot + Vector3.up, spot + Vector3.up * 2f, 0.75f, -1, QueryTriggerInteraction.Ignore))
+            if (far < 2f || score <= bestScore || !IsFree(transform.parent.TransformPoint(spot)))
                 continue;
 
             bestScore = score;
             best = spot;
         }
 
-        return best;
+        return transform.parent.TransformPoint(best);
     }
 
-    private IEnumerator RiseCo()
+    private bool IsFree(Vector3 spot)
     {
-        Vector3 from = transform.localPosition;
+        if (Physics.CheckCapsule(spot + Vector3.up, spot + Vector3.up * 2f, 0.75f, -1, QueryTriggerInteraction.Ignore))
+            return false;
 
-        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / riseTime)
+        Vector3 here = transform.position, way = spot - here;
+
+        foreach (RaycastHit hit in Physics.CapsuleCastAll(here + Vector3.up, here + Vector3.up * 2f, 0.4f, way.normalized, way.magnitude, -1, QueryTriggerInteraction.Ignore))
         {
-            transform.localPosition = Vector3.Lerp(from, standingAt, Mathf.SmoothStep(0f, 1f, t));
-            yield return null;
+            // People make room for each other, furniture does not.
+            if (hit.collider.GetComponent<HumanBodyPartScript>() == null)
+                return false;
         }
 
-        transform.localPosition = standingAt;
+        return true;
+    }
+
+    private IEnumerator ComeInCo()
+    {
+        isReacting = true;
+        yield return RunCo(StandsAt);
+        isHidden = isReacting = false;
     }
 
     private void Start()
@@ -242,7 +277,7 @@ public class EnemyScript : HumanScript
             ShowHearts();
 
             if (isHidden)
-                StartCoroutine(RiseCo());
+                StartCoroutine(ComeInCo());
 
             if (IsBoss)
                 GameManager.Instance.Hud.ShowBoss(bossName, health, fullHealth);
@@ -250,13 +285,10 @@ public class EnemyScript : HumanScript
             lookAtPlayer = true;
         }
 
-        if (lookAtPlayer && !isDodging)
+        if (lookAtPlayer && !isRunning)
         {
             CountDown();
-            lookPos = playerBodyPartToShoot.position - transform.position;
-            lookPos.y = 0;
-            lookRotation = Quaternion.LookRotation(lookPos);
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 12f);
+            transform.rotation = Quaternion.Slerp(transform.rotation, TowardsJimmy(), Time.deltaTime * 12f);
         }
     }
 

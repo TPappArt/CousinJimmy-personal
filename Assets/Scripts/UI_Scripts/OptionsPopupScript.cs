@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 using MoreMountains.NiceVibrations;
 
@@ -70,7 +72,81 @@ public class OptionsPopupScript : GenericPopupScript
         });
 
         CheckRestorePurchaseButton();
+        AddResetButton();
     }
+
+    #region Reset
+
+    private GameObject resetQuestion;
+
+    // The web version has no store page, no ads to agree to and nothing to restore, so those
+    // buttons make room for this one.
+    private void AddResetButton()
+    {
+#if UNITY_WEBGL
+        restorePurchasesButton.gameObject.SetActive(false);
+        withdrawConsentButton.gameObject.SetActive(false);
+        rateUsButton.gameObject.SetActive(false);
+        RectTransform place = (RectTransform)withdrawConsentButton.transform;
+#else
+        RectTransform place = (RectTransform)restorePurchasesButton.transform;
+#endif
+        Button reset = CopyButton(place.parent, "Reset game", () => resetQuestion.SetActive(true));
+        ((RectTransform)reset.transform).anchoredPosition = place.anchoredPosition
+            - (restorePurchasesButton.gameObject.activeSelf ? new Vector2(0f, 72f) : Vector2.zero);
+
+        BuildResetQuestion(place.parent);
+    }
+
+    private void BuildResetQuestion(Transform parent)
+    {
+        Image back = new GameObject("ResetQuestion", typeof(RectTransform)).AddComponent<Image>();
+        back.color = BarUi.Dark;
+        back.rectTransform.SetParent(parent, false);
+        back.rectTransform.sizeDelta = new Vector2(400f, 330f);
+        back.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+        resetQuestion = back.gameObject;
+
+        TextMeshProUGUI question = Instantiate(restorePurchasesButton.GetComponentInChildren<TextMeshProUGUI>(true), back.transform);
+        question.color = Color.white;
+        question.text = "Start all over?\n<size=70%>Your money, guns, blueprints, stars and the whole story will be gone.</size>";
+        question.enableAutoSizing = true;
+        question.fontSizeMin = 14f;
+        question.fontSizeMax = 34f;
+        question.rectTransform.sizeDelta = new Vector2(350f, 140f);
+        question.rectTransform.anchoredPosition = new Vector2(0f, 78f);
+
+        Button keep = CopyButton(back.transform, "Keep playing", () => resetQuestion.SetActive(false));
+        ((RectTransform)keep.transform).anchoredPosition = new Vector2(0f, -40f);
+
+        Button yes = CopyButton(back.transform, "Yes, start over", () => StartCoroutine(StartOver()));
+        ((RectTransform)yes.transform).anchoredPosition = new Vector2(0f, -115f);
+        yes.GetComponent<Image>().sprite = rateUsButton.GetComponent<Image>().sprite;
+
+        resetQuestion.SetActive(false);
+    }
+
+    private Button CopyButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
+    {
+        Button button = Instantiate(restorePurchasesButton, parent);
+        button.name = label;
+        button.gameObject.SetActive(true);
+        button.onClick = new Button.ButtonClickedEvent();
+        button.onClick.AddListener(() => SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound));
+        button.onClick.AddListener(onClick);
+        button.GetComponentInChildren<TextMeshProUGUI>(true).text = label;
+        return button;
+    }
+
+    private IEnumerator StartOver()
+    {
+        DataManager.Instance.ResetGame();
+        yield return Comic.Play("intro");
+        DataManager.Instance.CurrentGlobalData.IntroSeen = 1;
+        GameManager.Instance.RestartScene();
+    }
+
+    #endregion
 
     private void SoundToggleBool()
     {

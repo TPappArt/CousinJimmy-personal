@@ -11,12 +11,12 @@ public class HumanScript : MonoBehaviour
     [SerializeField] private HumanType humanType;
     [SerializeField] private HumanBodyPartScript[] allBodyPartScripts;
     [SerializeField] private Rigidbody[] allRigidBodies;
-    [SerializeField] private Animator humanAnimator;
+    [SerializeField] protected Animator humanAnimator;
     [SerializeField] protected GameObject bulletPrefabObj;
     [SerializeField] protected Transform bulletSpawnTransfrom;
 
     [HideInInspector] public bool IsDead = false;
-    private Sequence moveSequence;
+    protected Sequence moveSequence;
     private int bulletBurstSize;
     private int bulletBurstCount;
     protected Vector3 bulletSpawnOffset;
@@ -33,14 +33,14 @@ public class HumanScript : MonoBehaviour
         }
     }
 
-    public void OnFollowPath(Vector3[] path, float moveDuration, int animStateIndex)
+    public void OnFollowPath(Vector3[] path, float moveDuration, int animStateIndex, float lookAhead = 0.1f)
     {
         UpdateHumanState(animStateIndex);
 
         var pathAnim = GetComponent<Rigidbody>().DOPath(path, moveDuration, PathType.CatmullRom, PathMode.Full3D, 5, Color.red);
         pathAnim.SetEase(Ease.Linear);
         pathAnim.SetOptions(false, AxisConstraint.None, AxisConstraint.X | AxisConstraint.Z);
-        pathAnim.SetLookAt(0.1f);
+        pathAnim.SetLookAt(lookAhead);
 
         moveSequence = DOTween.Sequence().SetUpdate(UpdateType.Fixed, false);
         moveSequence.Append(pathAnim);

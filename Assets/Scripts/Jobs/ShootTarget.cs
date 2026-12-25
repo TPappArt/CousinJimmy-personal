@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,9 +8,10 @@ using UnityEngine;
 /// </summary>
 public class ShootTarget : MonoBehaviour
 {
-    public enum Kind { Keg, Crate, Property, Blueprint }
+    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car }
 
-    private const float kegRadius = 3.2f;
+    private const float kegRadius = 3.2f, carRadius = 3.6f, loadRadius = 2.3f;
+    private const float fallTime = 0.4f;
     private const int bigPoints = 30; // things that are worth this much go up in flames
 
     public bool IsBroken { get; private set; }
@@ -18,6 +20,9 @@ public class ShootTarget : MonoBehaviour
 
     /// <summary>For the blueprints. A blueprint has the number of its gun instead.</summary>
     public int Points { get; private set; }
+
+    private GameObject rope;
+    private float fallsBy;
 
     public static ShootTarget Create(string model, Transform parent, Vector3 position, Vector3 size, Kind kind, int points)
     {
@@ -30,14 +35,26 @@ public class ShootTarget : MonoBehaviour
         return Make(obj, kind, points);
     }
 
+    /// <summary>Something heavy on a rope. It comes down on whoever stands below.</summary>
+    public static void CreateLoad(string model, Transform parent, Vector3 below, float height, float ropeTop)
+    {
+        GameObject obj = ModelLibrary.Prop(model, parent);
+        obj.transform.localPosition = below + Vector3.up * height;
+        obj.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        ShootTarget load = Create(obj, Blueprints.ForKeg, Kind.Load);
+        float top = obj.GetComponent<BoxCollider>().bounds.max.y - obj.transform.position.y;
+        load.rope = ModelLibrary.Box(parent, below + Vector3.up * (height + top), new Vector3(0.07f, ropeTop - height - top, 0.07f), new Color32(94, 55, 34, 255), false);
+        load.fallsBy = height;
+    }
+
     /// <summary>Makes a piece of scenery breakable.</summary>
-    public static ShootTarget Create(GameObject scenery, int points)
+    public static ShootTarget Create(GameObject scenery, int points, Kind kind = Kind.Property)
     {
         Bounds bounds = scenery.GetComponent<MeshFilter>().sharedMesh.bounds;
         BoxCollider box = scenery.AddComponent<BoxCollider>();
         box.size = bounds.size;
         box.center = bounds.center;
-        return Make(scenery, Kind.Property, points);
+        return Make(scenery, kind, points);
     }
 
     private static ShootTarget Make(GameObject obj, Kind kind, int points)
@@ -65,18 +82,47 @@ public class ShootTarget : MonoBehaviour
 
         IsBroken = true;
         GetComponent<Collider>().enabled = false;
+
+        if (Is == Kind.Load)
+        {
+            StartCoroutine(FallCo());
+            return;
+        }
+
         GetComponent<MeshRenderer>().enabled = false;
 
         Vector3 middle = GetComponent<BoxCollider>().center;
 
         if (Is == Kind.Keg)
             Explode(transform.position + Vector3.up * 0.5f, kegRadius, 4);
+        else if (Is == Kind.Car)
+            Explode(transform.position + Vector3.up * 0.5f, carRadius, 4);
         else if (Is == Kind.Property && Points >= bigPoints)
             Boom(transform.TransformPoint(middle));
 
-        if (Is == Kind.Crate || Is == Kind.Property)
+        if (Is != Kind.Keg && Is != Kind.Blueprint)
             Splinter();
 
+        GameManager.Instance.OnTargetBroken(this);
+    }
+
+    private IEnumerator FallCo()
+    {
+        Destroy(rope);
+        Vector3 from = transform.localPosition;
+
+        for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / fallTime)
+        {
+            transform.localPosition = from + Vector3.down * fallsBy * t * t;
+            transform.localRotation = Quaternion.Euler(0f, 180f, t * t * 14f);
+            yield return null;
+        }
+
+        transform.localPosition = from + Vector3.down * fallsBy;
+        GetComponent<MeshRenderer>().enabled = false;
+        SoundManager.Instance.PlaySound(SoundManager.SoundType.PistolSound);
+        Hurt(transform.position + Vector3.up * 0.8f, loadRadius, 4);
+        Splinter();
         GameManager.Instance.OnTargetBroken(this);
     }
 
@@ -90,7 +136,11 @@ public class ShootTarget : MonoBehaviour
     public static void Explode(Vector3 center, float radius, int damage)
     {
         Boom(center);
+        Hurt(center, radius, damage);
+    }
 
+    private static void Hurt(Vector3 center, float radius, int damage)
+    {
         HashSet<HumanScript> hurt = new HashSet<HumanScript>();
 
         foreach (Collider hit in Physics.OverlapSphere(center, radius, -1, QueryTriggerInteraction.Ignore))
@@ -110,13 +160,16 @@ public class ShootTarget : MonoBehaviour
         }
     }
 
-    // A few planks fly off, and fade out of the way by falling through the floor.
+    // A few planks in its own colours fly off, and fade out of the way by falling through the floor.
     private void Splinter()
     {
+        Material[] colors = GetComponent<MeshRenderer>().sharedMaterials;
+
         for (int i = 0; i < 9; ++i)
         {
             GameObject plank = ModelLibrary.Box(transform.parent, transform.localPosition + Random.insideUnitSphere * 0.3f + Vector3.up * 0.4f,
-                new Vector3(0.12f, 0.05f, Random.Range(0.3f, 0.6f)), ModelLibrary.ParseColor(i % 3 == 0 ? "#2F7D5B" : "#B9804F"), false);
+                new Vector3(0.12f, 0.05f, Random.Range(0.3f, 0.6f)), Color.white, false);
+            plank.GetComponent<MeshRenderer>().sharedMaterial = colors[i % colors.Length];
             plank.transform.localRotation = Random.rotation;
             Rigidbody body = plank.AddComponent<Rigidbody>();
             body.velocity = Random.insideUnitSphere * 5f + Vector3.up * 4f;

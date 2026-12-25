@@ -71,7 +71,9 @@ public static class Preview
     {
         float distance = Vector3.Distance(from, position) + handicap;
 
-        if (position.z < from.z + 1f || distance >= best)
+        Transform player = GameManager.Instance.RequestPlayerScript().transform;
+
+        if (Vector3.Dot(position - from, player.forward) < 1f || distance >= best)
             return;
 
         best = distance;

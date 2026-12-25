@@ -41,11 +41,6 @@ public class GameUiManager : MonoBehaviour
             GameManager.Instance.OnStartGame();
         });
 
-        optionsButton.onClick.AddListener(() => {
-            SoundManager.Instance.PlaySound(SoundManager.SoundType.ClickSound);
-            optionsPanelScript.OpenWindow();
-        });
-
         //Shop
         for (int i = 0; i < allShopButtons.Length; ++i)
         {
@@ -90,6 +85,7 @@ public class GameUiManager : MonoBehaviour
     private void OpenHideout()
     {
         tapToPlayButton.gameObject.SetActive(false);
+        optionsButton.gameObject.SetActive(false);
         allShopButtons[0].transform.parent.gameObject.SetActive(false);
         gameStartScreen.GetComponentInParent<Canvas>().sortingOrder = 2;
 
@@ -107,6 +103,11 @@ public class GameUiManager : MonoBehaviour
     {
         OnStartGame();
         GameManager.Instance.OnStartGame();
+    }
+
+    public void OpenOptions()
+    {
+        optionsPanelScript.OpenWindow();
     }
 
     public void OpenClothes()

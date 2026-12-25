@@ -5,23 +5,39 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Builds the levels that have no prefab, out of the rooms in JobCatalog. They are shaped like
-/// the original ones: a platform with fights on it, and bridges to the bar and to the end.
+/// the original ones: white platforms with a fight on each, in another direction every time, and
+/// white bridges between them. Only the pieces that matter have a colour.
 /// </summary>
 public static class JobBuilder
 {
-    private const float roomLength = 14f, width = 14f, ground = -0.5f;
-    private const float start = -7f;        // where the bridge from the bar arrives
-    private const float walkSpeed = 5.5f;
-    private const float slowTime = 0.15f, bossTime = 0.08f;
+    private const float ground = -0.5f;
+    private const float front = -4.2f, back = 14.5f, width = 16.8f; // a step, seen from where Jimmy stops
+    private const float gap = 9f, bridgeWidth = 6.46f;
+    private const float walkSpeed = 5.5f, lookAhead = 2.5f;         // metres
+    private const float offCamera = 6.3f, screenAt = 5.6f;          // where the ones wait who run in later
 
     private static readonly Vector3 root = new Vector3(-50.16f, 1f, 8.76f);
+
+    // The direction of every step, in degrees. No level goes straight on.
+    private static readonly float[][] turns =
+    {
+        new[] { 0f, 38f, -14f, 26f },
+        new[] { 0f, -42f, 8f, -30f },
+        new[] { 0f, 30f, 62f, 20f },
+        new[] { 0f, -34f, -60f, -12f },
+        new[] { 0f, 48f, 4f, -36f },
+        new[] { 0f, -26f, 28f, -18f }
+    };
+
+    private static Material white;
 
     private class Room
     {
         public readonly List<EnemyScript> Enemies = new List<EnemyScript>();
         public readonly List<FriendlyScript> Friends = new List<FriendlyScript>();
         public readonly List<ShootTarget> Stash = new List<ShootTarget>();
-        public bool HasBoss;
+        public int WaitLeft, WaitRight;
+        public float RoadSide; // -1 or 1 when a car needs the room behind the fight there
     }
 
     public static GameObject Build(int index)
@@ -30,46 +46,71 @@ public static class JobBuilder
         JobCatalog.Chapter chapter = JobCatalog.ChapterOf(index);
         GameObject level = new GameObject("Job " + job.Name);
         level.transform.position = root;
+        PickWhite(job.Type == JobType.Blackout);
 
-        float end = start + 3f + job.Rooms.Length * roomLength + 4f;
-        float exit = end + 37f;
+        Transform phase = Child(level.transform, "Phase", Vector3.zero, 0f);
+        Bridge(phase, new Vector3(-0.28f, 0f, -38f), new Vector3(-0.28f, 0f, -7f), 0f);
 
-        Transform phase = Child(level.transform, "Phase", Vector3.zero);
-        Platform(phase, start, end, chapter);
-        Bridge(phase, start, chapter);
-
-        List<Vector3> path = new List<Vector3> { new Vector3(-0.28f, 0f, start + 0.4f) };
+        List<Vector3> path = new List<Vector3>();
         LevelPhaseScript.Cluster[] clusters = new LevelPhaseScript.Cluster[job.Rooms.Length];
+        float[] heading = turns[index % turns.Length];
+        Vector3 at = new Vector3(-0.28f, 0f, -7f - front);
+        Transform step = null;
 
         for (int i = 0; i < job.Rooms.Length; ++i)
         {
-            float z = start + 3f + i * roomLength;
-            float side = i % 2 == 0 ? -0.8f : 0.8f;
-            Room room = Furnish(phase, job.Rooms[i], z, job);
+            if (step != null)
+            {
+                Vector3 from = Local(phase, step, 0f, back);
+                float middle = (heading[i - 1] + heading[i]) / 2f;
+                Vector3 to = from + Quaternion.Euler(0f, middle, 0f) * Vector3.forward * gap;
+                Bridge(phase, from, to, 2.2f);
+                path.Add((from + to) / 2f);
+                at = to - Quaternion.Euler(0f, heading[i], 0f) * Vector3.forward * front;
+            }
 
-            clusters[i] = new LevelPhaseScript.Cluster(room.Enemies.ToArray(), room.Friends.ToArray(), room.Stash.ToArray(), room.HasBoss ? bossTime : slowTime);
-            Trigger(phase, z);
-            path.Add(new Vector3(side * 0.5f, 0f, z));
-            path.Add(new Vector3(side, 0f, z + roomLength * 0.5f));
-            Decorate(phase, chapter, z, i);
+            step = Child(phase, "Step " + (i + 1), at, heading[i]);
+            Slab(step, new Vector3(0f, -1f, (front + back) / 2f), new Vector3(width, 1f, back - front));
+            Room room = Furnish(step, job.Rooms[i], job);
+            Decorate(step, chapter, index + i, room);
+            Trigger(step);
+            clusters[i] = new LevelPhaseScript.Cluster(room.Enemies.ToArray(), room.Friends.ToArray(), room.Stash.ToArray(), step.GetComponentsInChildren<DriveIn>());
+
+            float side = i % 2 == 0 ? -1f : 1f;
+            path.Add(Local(phase, step, 0f, front + 1f));
+            path.Add(at);
+            path.Add(Local(phase, step, side * 0.9f, 5f));
+            path.Add(Local(phase, step, side * 0.6f, 9.5f));
+            path.Add(Local(phase, step, 0f, back - 1f));
         }
 
-        path.Add(new Vector3(0f, 0f, end - 1f));
+        float length = 0f;
+
+        for (int i = 1; i < path.Count; ++i)
+            length += Vector3.Distance(path[i - 1], path[i]);
+
         Vector3[] enter = { new Vector3(-0.28f, 0f, -33.8f), new Vector3(-0.28f, 0f, -7.9f) };
         LevelPhaseScript script = phase.gameObject.AddComponent<LevelPhaseScript>();
-        script.Setup(ToWorld(enter), ToWorld(path.ToArray()), (end - start) / walkSpeed, clusters);
+        script.Setup(ToWorld(level.transform, enter), ToWorld(level.transform, path.ToArray()), length / walkSpeed, lookAhead / length, clusters);
 
-        Transform finish = Child(level.transform, "LevelEnd", Vector3.forward * exit);
-        Platform(finish, -9f, 10.7f, chapter);
-        Bridge(finish, -6.65f, chapter);
-        Decorate(finish, chapter, -5f, 1);
+        Transform finish = Child(level.transform, "LevelEnd", Local(level.transform, step, 0f, back + 36f), heading[job.Rooms.Length - 1]);
+        Slab(finish, new Vector3(0f, -1f, 0.8f), new Vector3(15f, 1f, 19f));
+        Bridge(finish, new Vector3(0f, 0f, -36f), new Vector3(0f, 0f, -8f), 1f);
+        Decorate(finish, chapter, index + 1, null);
 
-        Vector3[] leave = { new Vector3(-0.28f, 0f, exit - 23.4f), new Vector3(-0.28f, 0f, exit - 7.9f), new Vector3(-0.28f, 0f, exit + 1f) };
+        Vector3[] leave = { new Vector3(0f, 0f, -23.4f), new Vector3(0f, 0f, -7.9f), new Vector3(0f, 0f, 1f) };
         LevelEndScript endScript = finish.gameObject.AddComponent<LevelEndScript>();
-        endScript.Setup(ToWorld(leave));
+        endScript.Setup(ToWorld(finish, leave));
 
         level.AddComponent<LevelInfoScript>().Setup(new[] { script }, endScript);
         return level;
+    }
+
+    // The white of the original levels. It shines a little by itself, which would spoil a blackout.
+    private static void PickWhite(bool dark)
+    {
+        white = dark ? ModelLibrary.Paint(ModelLibrary.ParseColor("#C4CAD6"))
+            : Resources.Load<GameObject>("Pieces/Tree_1").GetComponent<MeshRenderer>().sharedMaterial;
     }
 
     /// <summary>Sky, fog and light of a chapter. A blackout leaves only a little of each.</summary>
@@ -120,7 +161,7 @@ public static class JobBuilder
         background.color = Color.white;
     }
 
-    private static Room Furnish(Transform parent, string plan, float z, JobCatalog.Job job)
+    private static Room Furnish(Transform step, string plan, JobCatalog.Job job)
     {
         Room room = new Room();
 
@@ -128,45 +169,68 @@ public static class JobBuilder
         {
             string[] word = piece.Trim().Split(' ');
             string kind = word[0];
-            Vector3 position = new Vector3(Number(word[1]), ground, z + Number(word[2]));
+            Vector3 position = new Vector3(Number(word[1]), ground, Number(word[2]));
 
             switch (kind[0])
             {
                 case 'E':
-                    room.Enemies.Add(WithToughness(Enemy(parent, position, job), kind, false));
+                    if (kind.EndsWith("^"))
+                        position.y = Tower(step, position);
+
+                    room.Enemies.Add(WithToughness(Enemy(step, position, job), kind, false));
                     break;
                 case 'D':
-                    room.Enemies.Add(WithToughness(Enemy(parent, position, job), kind.Length > 1 ? kind : "D2", true));
+                    room.Enemies.Add(WithToughness(Enemy(step, position, job), kind.Length > 1 ? kind : "D2", true));
                     break;
                 case 'A':
-                    room.Enemies.Add(WithToughness(Enemy(parent, position, job).Hide(), kind, false));
+                    room.Enemies.Add(WithToughness(Enemy(step, position, job).ComeFrom(Aside(step, position, room), false), kind, false));
+                    break;
+                case 'R':
+                    room.Enemies.Add(WithToughness(Enemy(step, position, job).ComeFrom(Aside(step, position, room), true), kind, false));
                     break;
                 case 'N':
-                    room.Enemies.Add(Enemy(parent, position, job).Toughen(2, true).Mark());
+                    room.Enemies.Add(Enemy(step, position, job).Toughen(2, true).Mark());
                     break;
                 case 'M':
-                    room.Enemies.Add(Enemy(parent, position, job).Mark());
+                    room.Enemies.Add(Enemy(step, position, job).Mark());
                     break;
                 case 'B':
-                    room.Enemies.Add(Enemy(parent, position, job).MakeBoss(int.Parse(kind.Substring(2)), job.Name));
-                    room.HasBoss = true;
+                    room.Enemies.Add(Enemy(step, position, job).MakeBoss(int.Parse(kind.Substring(2)), job.Name));
                     break;
                 case 'F':
-                    GameObject friend = Object.Instantiate(Resources.Load<GameObject>("Pieces/Friendly"), parent);
+                    GameObject friend = Object.Instantiate(Resources.Load<GameObject>("Pieces/Friendly"), step);
                     Stand(friend.transform, position);
                     room.Friends.Add(friend.GetComponent<FriendlyScript>());
                     break;
                 case 'K':
-                    ShootTarget.Create("powder_keg", parent, position, new Vector3(0.8f, 1.1f, 0.8f), ShootTarget.Kind.Keg, Blueprints.ForKeg);
+                    ShootTarget.Create("powder_keg", step, position, new Vector3(0.8f, 1.1f, 0.8f), ShootTarget.Kind.Keg, Blueprints.ForKeg);
                     break;
                 case 'S':
-                    room.Stash.Add(ShootTarget.Create("stash_crate", parent, position, new Vector3(1f, 0.9f, 0.8f), ShootTarget.Kind.Crate, Blueprints.ForCrate));
+                    room.Stash.Add(ShootTarget.Create("stash_crate", step, position, new Vector3(1f, 0.9f, 0.8f), ShootTarget.Kind.Crate, Blueprints.ForCrate));
                     break;
                 case 'C':
-                    Solid("cover_crates", parent, position, new Vector3(2f, 1f, 0.9f), 0f).transform.localScale = new Vector3(0.85f, 0.85f, 0.85f);
+                    GameObject crates = Whiten(ModelLibrary.Prop("cover_crates", step));
+                    crates.transform.localPosition = position;
+                    crates.transform.localScale = Vector3.one * 0.85f;
+                    ShootTarget.Create(crates, 5);
                     break;
                 case 'G':
-                    Solid("sandbags", parent, position, new Vector3(2.2f, 0.9f, 0.5f), 0f);
+                    GameObject bags = Whiten(ModelLibrary.Prop("sandbags", step));
+                    bags.transform.localPosition = position;
+                    BoxCollider box = bags.AddComponent<BoxCollider>();
+                    box.size = new Vector3(2.2f, 0.9f, 0.5f);
+                    box.center = Vector3.up * 0.45f;
+                    break;
+                case 'P':
+                    Piece(step, "Paravan", position, 90f);
+                    break;
+                case 'L':
+                    Crane(step, position);
+                    break;
+                case 'V':
+                    Road(step, position);
+                    room.RoadSide = Mathf.Sign(position.x);
+                    DriveIn.Create(step, position);
                     break;
             }
         }
@@ -177,12 +241,12 @@ public static class JobBuilder
     // "E3" takes three shots. A plain "E" gets his toughness from the job, see LevelPhaseScript.
     private static EnemyScript WithToughness(EnemyScript enemy, string kind, bool dodges)
     {
-        return kind.Length > 1 ? enemy.Toughen(kind[1] - '0', dodges) : enemy;
+        return kind.Length > 1 && char.IsDigit(kind[1]) ? enemy.Toughen(kind[1] - '0', dodges) : enemy;
     }
 
-    private static EnemyScript Enemy(Transform parent, Vector3 position, JobCatalog.Job job)
+    private static EnemyScript Enemy(Transform step, Vector3 position, JobCatalog.Job job)
     {
-        GameObject obj = Object.Instantiate(Resources.Load<GameObject>("Pieces/Enemy"), parent);
+        GameObject obj = Object.Instantiate(Resources.Load<GameObject>("Pieces/Enemy"), step);
         Stand(obj.transform, position);
         EnemyScript enemy = obj.GetComponent<EnemyScript>();
         enemy.Patience = job.Patience;
@@ -196,75 +260,180 @@ public static class JobBuilder
         person.localRotation = Quaternion.Euler(0f, 180f, 0f);
     }
 
-    private static void Decorate(Transform parent, JobCatalog.Chapter chapter, float z, int room)
+    // Where somebody waits before he runs in: behind a folding screen at the edge of the step.
+    private static Vector3 Aside(Transform step, Vector3 standing, Room room)
     {
+        bool left = Mathf.Abs(standing.x) > 1f ? standing.x < 0f : room.WaitLeft < room.WaitRight;
+        int others = left ? room.WaitLeft++ : room.WaitRight++;
+        float side = left ? -1f : 1f;
+
+        if (others == 0)
+            Piece(step, "Paravan", new Vector3(side * screenAt, ground, standing.z - 1f), 90f);
+
+        return new Vector3(side * offCamera, ground, standing.z + 0.6f + others * 1.3f);
+    }
+
+    // A block to stand on. Returns how high its roof is.
+    private static float Tower(Transform step, Vector3 position)
+    {
+        const float height = 2.1f;
+        Block(step, position, new Vector3(2.4f, height, 2f), true);
+        Block(step, position + new Vector3(0f, 0f, -1.15f), new Vector3(2.7f, height + 0.35f, 0.3f), true);
+        return position.y + height;
+    }
+
+    // A piano that hangs over somebody's head.
+    private static void Crane(Transform step, Vector3 position)
+    {
+        const float hangs = 3.4f, top = 6.4f, arm = 2.5f;
+        float side = position.x < 0f ? -1f : 1f;
+        Vector3 post = position + Vector3.right * side * arm;
+        Block(step, post, new Vector3(0.4f, top, 0.4f), false);
+        Block(step, position + new Vector3(side * arm / 2f, top, 0f), new Vector3(arm + 1f, 0.35f, 0.35f), false);
+        ShootTarget.CreateLoad("piano", step, position, hangs, top);
+    }
+
+    // The way for a car that comes from the side.
+    private static void Road(Transform step, Vector3 position)
+    {
+        float side = position.x < 0f ? -1f : 1f;
+        Slab(step, new Vector3(side * (width / 2f + 9.5f), -1.01f, position.z), new Vector3(20f, 1f, 4.6f));
+    }
+
+    // Two pieces behind the fight and two at its sides. One of them has a colour.
+    private static void Decorate(Transform step, JobCatalog.Chapter chapter, int seed, Room room)
+    {
+        float behind = room == null ? 6.4f : 13f, beside = room == null ? 0f : 4f;
+        float focus = room != null && room.RoadSide != 0f ? -room.RoadSide : seed % 2 == 0 ? -1f : 1f;
+
         for (int side = -1; side <= 1; side += 2)
         {
-            string name = chapter.Scenery[(room * 2 + (side + 1) / 2) % chapter.Scenery.Length];
-            bool isLong = name.StartsWith("container") || name == "boxcar" || name == "rails" || name == "car";
-            GameObject prop = ModelLibrary.Prop(name, parent);
-            prop.transform.localPosition = new Vector3(side * 5.75f, ground, z + 4f);
-            prop.transform.localRotation = Quaternion.Euler(0f, isLong ? 0f : -side * 90f, 0f);
-            int points = JobCatalog.WorthOf(name);
+            string plain = chapter.Plain[(seed * 2 + side + 1) % chapter.Plain.Length];
+            string far = side == focus ? chapter.Focus[seed % chapter.Focus.Length] : "white " + plain;
 
-            if (points > 0)
-                ShootTarget.Create(prop, points);
+            if (room == null || room.RoadSide != side)
+                Piece(step, far, new Vector3(side * 5f, ground, behind), IsLong(far) ? 90f : 180f + side * 20f);
+
+            string near = "white " + chapter.Plain[(seed * 2 + side + 2) % chapter.Plain.Length];
+            Piece(step, near, new Vector3(side * 7.1f, ground, beside), IsLong(near) ? 0f : -side * 90f);
         }
     }
 
-    private static GameObject Solid(string model, Transform parent, Vector3 position, Vector3 size, float turn)
+    private static bool IsLong(string name)
     {
-        GameObject prop = ModelLibrary.Prop(model, parent);
+        return name.EndsWith("Car_01") || name.EndsWith("car") || name.Contains("container") || name.EndsWith("boxcar") || name.EndsWith("rails");
+    }
+
+    // Names with a capital are pieces of the original levels, with their own colours. The others
+    // come from ModelLibrary, and lose their colours when "white" stands before them.
+    private static void Piece(Transform step, string name, Vector3 position, float turn)
+    {
+        bool isWhite = name.StartsWith("white ");
+        name = isWhite ? name.Substring(6) : name;
+
+        if (name == "building")
+        {
+            Block(step, position + Vector3.right * Mathf.Sign(position.x) * 2.6f, new Vector3(4.4f, 6.5f + Mathf.Abs(position.z) % 3f, 5f), true);
+            return;
+        }
+
+        if (char.IsUpper(name[0]))
+        {
+            GameObject prefab = Resources.Load<GameObject>("Pieces/" + name);
+            GameObject piece = Object.Instantiate(prefab, step);
+            piece.transform.localPosition = position + Vector3.up * (name.StartsWith("Tree") || name == "Lamp" ? prefab.transform.localPosition.y : 0f);
+            piece.transform.localRotation = Quaternion.Euler(0f, turn, 0f) * (piece.GetComponent<MeshFilter>() != null ? prefab.transform.localRotation : Quaternion.identity);
+            Centre(piece, step.TransformPoint(position));
+            return;
+        }
+
+        GameObject prop = ModelLibrary.Prop(name, step);
         prop.transform.localPosition = position;
         prop.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
-        BoxCollider box = prop.AddComponent<BoxCollider>();
-        box.size = size;
-        box.center = Vector3.up * size.y / 2f;
+
+        if (isWhite)
+            Whiten(prop);
+
+        int points = JobCatalog.WorthOf(name);
+
+        if (points > 0)
+            ShootTarget.Create(prop, points);
+    }
+
+    // The original models do not have their origin in the middle.
+    private static void Centre(GameObject piece, Vector3 middle)
+    {
+        MeshRenderer[] parts = piece.GetComponentsInChildren<MeshRenderer>();
+        Bounds bounds = parts[0].bounds;
+
+        foreach (MeshRenderer part in parts)
+            bounds.Encapsulate(part.bounds);
+
+        Vector3 off = middle - bounds.center;
+        off.y = 0f;
+        piece.transform.position += off;
+    }
+
+    private static GameObject Whiten(GameObject prop)
+    {
+        MeshRenderer renderer = prop.GetComponent<MeshRenderer>();
+        Material[] materials = new Material[renderer.sharedMaterials.Length];
+
+        for (int i = 0; i < materials.Length; ++i)
+            materials[i] = white;
+
+        renderer.sharedMaterials = materials;
         return prop;
     }
 
-    private static void Platform(Transform parent, float from, float to, JobCatalog.Chapter chapter)
+    private static void Block(Transform parent, Vector3 position, Vector3 size, bool solid)
     {
-        Slab(parent, new Vector3(-0.28f, -1f, (from + to) / 2f), new Vector3(width, 1f, to - from), chapter.Floor);
-
-        // A trim along the edges, slightly lower than knee height.
-        for (int side = -1; side <= 1; side += 2)
-            Slab(parent, new Vector3(-0.28f + side * (width / 2f - 0.12f), -0.4f, (from + to) / 2f), new Vector3(0.24f, 0.2f, to - from), chapter.Trim);
+        ModelLibrary.Box(parent, position, size, Color.white, solid).GetComponent<MeshRenderer>().sharedMaterial = white;
     }
 
-    private static void Bridge(Transform parent, float to, JobCatalog.Chapter chapter)
+    // Its top is half a metre over its centre, like all floors in the original levels.
+    private static void Slab(Transform parent, Vector3 center, Vector3 size)
     {
-        Slab(parent, new Vector3(-0.28f, -1.01f, to - 15.6f), new Vector3(6.46f, 1f, 31.2f), chapter.Trim);
+        Block(parent, center - Vector3.up * size.y / 2f, size, true);
     }
 
-    private static void Slab(Transform parent, Vector3 center, Vector3 size, string color)
+    private static void Bridge(Transform parent, Vector3 from, Vector3 to, float overlap)
     {
-        ModelLibrary.Box(parent, center - Vector3.up * size.y / 2f, size, ModelLibrary.ParseColor(color), true);
+        Vector3 way = to - from;
+        Transform bridge = Child(parent, "Bridge", (from + to) / 2f, Quaternion.LookRotation(way).eulerAngles.y);
+        Slab(bridge, new Vector3(0f, -1.01f, 0f), new Vector3(bridgeWidth, 1f, way.magnitude + overlap * 2f));
     }
 
-    private static void Trigger(Transform parent, float z)
+    private static void Trigger(Transform step)
     {
-        Transform trigger = Child(parent, "ClusterEventTrigger", new Vector3(0f, 0.8f, z));
+        Transform trigger = Child(step, "ClusterEventTrigger", new Vector3(0f, 0.8f, 0f), 0f);
         BoxCollider box = trigger.gameObject.AddComponent<BoxCollider>();
         box.isTrigger = true;
         box.size = new Vector3(6f, 3f, 1.5f);
         trigger.gameObject.AddComponent<OnClusterEventTrigger>();
     }
 
-    private static Transform Child(Transform parent, string name, Vector3 position)
+    private static Transform Child(Transform parent, string name, Vector3 position, float turn)
     {
         Transform child = new GameObject(name).transform;
         child.SetParent(parent, false);
         child.localPosition = position;
+        child.localRotation = Quaternion.Euler(0f, turn, 0f);
         return child;
     }
 
+    // A place on a step, as its parent sees it.
+    private static Vector3 Local(Transform parent, Transform step, float x, float z)
+    {
+        return parent.InverseTransformPoint(step.TransformPoint(new Vector3(x, 0f, z)));
+    }
+
     // Jimmy walks half a metre above zero, like in the original levels.
-    private static Vector3[] ToWorld(Vector3[] points)
+    private static Vector3[] ToWorld(Transform from, Vector3[] points)
     {
         for (int i = 0; i < points.Length; ++i)
         {
-            points[i] += root;
+            points[i] = from.TransformPoint(points[i]);
             points[i].y = 0.5f;
         }
 

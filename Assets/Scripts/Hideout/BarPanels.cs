@@ -90,7 +90,7 @@ public class BarPanels : MonoBehaviour
         title.text = "JOB BOARD";
         cash.text = "NONNA'S RECIPE: " + StoryCatalog.Pages + " OF " + JobCatalog.Chapters.Length + " PAGES";
         JobCatalog.Chapter chapter = JobCatalog.Chapters[page];
-        RectTransform head = Row(0, 64f, ModelLibrary.ParseColor(chapter.Trim));
+        RectTransform head = Row(0, 64f, BarUi.Wood);
         BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.White, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
 
         if (page > 0)

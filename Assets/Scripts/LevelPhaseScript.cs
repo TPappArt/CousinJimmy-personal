@@ -10,14 +10,14 @@ public class LevelPhaseScript : MonoBehaviour
         public readonly EnemyScript[] Enemies;
         public readonly FriendlyScript[] Friends;
         public readonly ShootTarget[] Stash;
-        public readonly float SlowTime;
+        public readonly DriveIn[] Cars;
 
-        public Cluster(EnemyScript[] enemies, FriendlyScript[] friends, ShootTarget[] stash, float slowTime)
+        public Cluster(EnemyScript[] enemies, FriendlyScript[] friends, ShootTarget[] stash, DriveIn[] cars)
         {
             Enemies = enemies;
             Friends = friends;
             Stash = stash;
-            SlowTime = slowTime;
+            Cars = cars;
         }
     }
 
@@ -34,6 +34,12 @@ public class LevelPhaseScript : MonoBehaviour
     [SerializeField] private Transform[] allPhasePathPoints;
     [SerializeField] private AllEnemyClusters[] allEnemyClusters;
 
+    /// <summary>How far ahead Jimmy looks, as a part of the whole path.</summary>
+    public float LookAhead { get; private set; } = 0.1f;
+
+    /// <summary>His pace between two fights. The steps of a built level are further apart.</summary>
+    public float RunPace { get { return builtClusters == null ? 1f : 1.35f; } }
+
     [HideInInspector] public Vector3[] EnterPhaseMovePath;
     [HideInInspector] public Vector3[] PhaseMovePath;
 
@@ -41,11 +47,12 @@ public class LevelPhaseScript : MonoBehaviour
     private int blueprintCluster = -1;
     private Cluster[] builtClusters;
 
-    public void Setup(Vector3[] enterPath, Vector3[] path, float duration, Cluster[] clusters)
+    public void Setup(Vector3[] enterPath, Vector3[] path, float duration, float lookAhead, Cluster[] clusters)
     {
         EnterPhaseMovePath = enterPath;
         PhaseMovePath = path;
         PlayerPathDuration = duration;
+        LookAhead = lookAhead;
         builtClusters = clusters;
         allEnemyClusters = new AllEnemyClusters[clusters.Length];
 
@@ -56,15 +63,20 @@ public class LevelPhaseScript : MonoBehaviour
     public int ClusterCount { get { return allEnemyClusters.Length; } }
 
     /// <summary>
-    /// How slow time gets while the enemies of a cluster are alive: the more shots they take,
-    /// the slower Jimmy walks towards them. They wait longer for each other too.
+    /// The pace of Jimmy while the enemies of a cluster are alive, on top of the slow motion. He
+    /// nearly stops at every step of a built level. In the original ones he creeps on, slower
+    /// when they take more shots.
     /// </summary>
-    public float SlowTimeOf(int clusterIndex)
+    public float FightPace(int clusterIndex)
     {
-        const float normal = 0.15f, slowest = 0.05f, secondsPerShot = 1.6f, secondsAnyway = 2f;
+        const float still = 0.12f, slowest = 0.33f, secondsPerShot = 1.6f, secondsAnyway = 2f;
+
+        if (builtClusters != null)
+            return still;
+
         int shots = ShotsFor(clusterIndex);
-        float slow = normal * (3f * secondsPerShot + secondsAnyway) / (Mathf.Max(3, shots) * secondsPerShot + secondsAnyway);
-        return Mathf.Clamp(slow, slowest, builtClusters == null ? normal : builtClusters[clusterIndex].SlowTime);
+        float slow = (3f * secondsPerShot + secondsAnyway) / (Mathf.Max(3, shots) * secondsPerShot + secondsAnyway);
+        return Mathf.Clamp(slow, slowest, 1f);
     }
 
     private int ShotsFor(int clusterIndex)
@@ -107,9 +119,11 @@ public class LevelPhaseScript : MonoBehaviour
         foreach (EnemyScript enemy in enemies)
             middle += enemy.StandsAt / enemies.Length;
 
-        middle.x = Mathf.Clamp(middle.x, transform.position.x - 2f, transform.position.x + 2f);
-        middle.y = enemies[0].StandsAt.y + 3.5f;
-        ShootTarget.Create("blueprint", transform, transform.InverseTransformPoint(middle), new Vector3(1.3f, 1f, 0.3f), ShootTarget.Kind.Blueprint, gun);
+        Transform step = enemies[0].transform.parent;
+        middle = step.InverseTransformPoint(middle);
+        middle.x = Mathf.Clamp(middle.x, -2f, 2f);
+        middle.y = 3f;
+        ShootTarget.Create("blueprint", step, middle, new Vector3(1.3f, 1f, 0.3f), ShootTarget.Kind.Blueprint, gun);
         blueprintCluster = clusterIndex;
     }
 
@@ -161,13 +175,46 @@ public class LevelPhaseScript : MonoBehaviour
         for (int i = 0; i < allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length; ++i)
         {
             allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].GiveTime(extra);
-            allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsHostile = true;
+
+            if (!allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsBackup)
+                allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsHostile = true;
+        }
+
+        if (builtClusters != null)
+        {
+            foreach (DriveIn car in builtClusters[clusterIndex].Cars)
+                car.Go();
         }
 
         for (int j = 0; j < allEnemyClusters[clusterIndex].AllFriendliesFromCluster.Length; ++j)
         {
             allEnemyClusters[clusterIndex].AllFriendliesFromCluster[j].OnGetScared();
         }
+    }
+
+    /// <summary>Lets the second wave in when the first one is down. True when there is one.</summary>
+    public bool CallBackup(int clusterIndex)
+    {
+        bool anybody = false;
+
+        foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
+        {
+            if (enemy.IsDead)
+                continue;
+
+            if (!enemy.IsBackup || enemy.IsHostile)
+                return false;
+
+            anybody = true;
+        }
+
+        foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
+        {
+            if (!enemy.IsDead)
+                enemy.IsHostile = true;
+        }
+
+        return anybody;
     }
 
     public bool CheckIfClusterIsClean(int clusterIndex)

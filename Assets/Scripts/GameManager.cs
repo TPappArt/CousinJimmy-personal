@@ -33,6 +33,7 @@ public class GameManager : MonoBehaviour
     private float startTimeScale = 0f;
     private float newTimeScale = 0f;
     private Coroutine slowMoCo;
+    private const float fightTime = 0.15f;      // how fast time goes during a fight
     private const float dragSpeed = 1.5f;       // how much further than the finger the crosshair goes
     private const float directAimFrom = 0.45f;  // part of the screen height
     private const float aboveFinger = 70f;
@@ -387,11 +388,12 @@ public class GameManager : MonoBehaviour
         helpFingerObj.alpha = 1f;
 
         playerScript.OnPathEndedAction = OnPlayerEndFollowPath;
-        playerScript.OnFollowPath(allLevelPhases[currentPhaseIndex].PhaseMovePath, playerMoveDurationOnPath, 1);
+        playerScript.OnFollowPath(allLevelPhases[currentPhaseIndex].PhaseMovePath, playerMoveDurationOnPath, 1, allLevelPhases[currentPhaseIndex].LookAhead);
     }
 
     private void OnPlayerEndFollowPath()
     {
+        playerScript.SetPace(1f);
         OnPlayerSlowMo(false, 1f, 2f);
 
         helpFingerObj.alpha = 0f;
@@ -480,7 +482,14 @@ public class GameManager : MonoBehaviour
         Hud.ShowStash(stashSmashed, stashCount);
 
         if (IsClusterClean())
-            OnPlayerSlowMo(true, 1f, 2f);
+            GoOn();
+    }
+
+    // Everybody is down, off to the next step.
+    private void GoOn()
+    {
+        playerScript.SetPace(allLevelPhases[currentPhaseIndex].RunPace);
+        OnPlayerSlowMo(true, 1f, 2f);
     }
 
     // Between two phases there is no cluster, but a last bullet can still be in the air.
@@ -609,20 +618,37 @@ public class GameManager : MonoBehaviour
         Reload();
 
         if (IsClusterClean())
-            OnPlayerSlowMo(true, 1f, 2f);
+        {
+            GoOn();
+        }
         else
-            OnPlayerSlowMo(true, allLevelPhases[currentPhaseIndex].SlowTimeOf(currentClusterIndex), 2f);
+        {
+            playerScript.SetPace(allLevelPhases[currentPhaseIndex].FightPace(currentClusterIndex));
+            OnPlayerSlowMo(true, fightTime, 2.5f);
+        }
 
         allLevelPhases[currentPhaseIndex].OnEnemiesHostile(currentClusterIndex);
+        CallBackup();
 
         if (allLevelPhases[currentPhaseIndex].HasBlueprint(currentClusterIndex))
             Hud.ShowGoal("A blueprint! Shoot it!");
     }
 
+    private void CallBackup()
+    {
+        if (currentClusterIndex >= 0 && currentPhaseIndex < allLevelPhases.Length && allLevelPhases[currentPhaseIndex].CallBackup(currentClusterIndex))
+            Hud.ShowGoal("Here come more of them!");
+    }
+
     public void OnEnemyKill(EnemyScript enemy)
     {
-        if(IsClusterClean() && !GameOver)
-            OnPlayerSlowMo(true, 1f, 2f);
+        if (!GameOver)
+        {
+            if (IsClusterClean())
+                GoOn();
+            else
+                CallBackup();
+        }
 
         gatheredCurrency += enemy.IsBoss ? 60 : 10;
         Blueprints.Earn(enemy.Points);
