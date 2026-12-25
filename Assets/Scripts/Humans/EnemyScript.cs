@@ -17,6 +17,7 @@ public class EnemyScript : HumanScript
 
     public bool IsBoss { get; private set; }
     public bool IsMarked { get; private set; }
+    public bool IsThrower { get; private set; }
 
     /// <summary>He only comes when all others of his fight are down.</summary>
     public bool IsBackup { get; private set; }
@@ -33,12 +34,19 @@ public class EnemyScript : HumanScript
     private int health = 1, fullHealth = 1;
     private bool dodges, isRunning, isReacting;
     private float untilShot;
-    private float roomPatience;
+    private float firstShot;
     private Transform hearts;
     private string bossName;
     private GameObject mark;
     private bool isHidden;
     private Vector3 standingAt;
+
+    private const float clockHeight = 3.75f, windUp = 0.7f, nextThrow = 4.4f;
+    private ShotClock clock;
+    private string throws;
+    private GameObject inHand;
+    private Transform arm;
+    private float throwing;
 
     private Transform playerBodyPartToShoot;
     private bool lookAtPlayer;
@@ -102,10 +110,55 @@ public class EnemyScript : HumanScript
         return this;
     }
 
-    /// <summary>A room full of tough men needs more time.</summary>
-    public void GiveTime(float seconds)
+    /// <summary>Seconds until he shoots, counted from when he is in his place.</summary>
+    public void SetClock(float seconds)
     {
-        roomPatience = seconds;
+        firstShot = seconds;
+    }
+
+    /// <summary>He throws things that have to be shot out of the sky.</summary>
+    public EnemyScript MakeThrower(bool withMolotovs)
+    {
+        IsThrower = true;
+        throws = withMolotovs ? "molotov" : "grenade";
+        arm = ModelLibrary.FindDeep(transform, "mixamorig:LeftArm");
+        inHand = ModelLibrary.Prop(throws, ModelLibrary.FindDeep(transform, "mixamorig:LeftHand"));
+        inHand.transform.localScale = Vector3.one * 1.5f;
+        return this;
+    }
+
+    // The clock over him shows how long he still needs.
+    private void ShowClock()
+    {
+        if (clock == null)
+            clock = GameManager.Instance.Hud.AddClock();
+
+        clock.Show(transform.position + Vector3.up * clockHeight * (IsBoss ? 1.33f : 1f), untilShot, IsMarked);
+    }
+
+    private void Throw()
+    {
+        throwing = 1f;
+        inHand.SetActive(false);
+        Thrown.Throw(inHand.transform.position, throws);
+        GameManager.Instance.OnThrown();
+    }
+
+    // There is no animation for it: his arm goes up and comes down.
+    private void LateUpdate()
+    {
+        if (inHand == null || arm == null || IsDead)
+            return;
+
+        bool aims = lookAtPlayer && !isRunning && untilShot < windUp;
+        float up = throwing > 0f ? throwing : aims ? 1f - untilShot / windUp : 0f;
+        throwing = Mathf.Max(0f, throwing - Time.unscaledDeltaTime * 2.5f);
+
+        if (up > 0f)
+            arm.rotation = Quaternion.AngleAxis(-150f * Mathf.SmoothStep(0f, 1f, up), transform.right) * arm.rotation;
+
+        if (!inHand.activeSelf && untilShot < windUp * 1.5f)
+            inHand.SetActive(true);
     }
 
     public override bool TakeHit(int damage)
@@ -272,8 +325,7 @@ public class EnemyScript : HumanScript
         {
             enemySkin.layer = LayerMask.NameToLayer("Enemy");
             UpdateHumanState(1);
-            angerParticle.SetActive(true);
-            untilShot = Patience + roomPatience + GameManager.Instance.ExtraPatience;
+            untilShot = firstShot + GameManager.Instance.ExtraPatience;
             ShowHearts();
 
             if (isHidden)
@@ -284,6 +336,9 @@ public class EnemyScript : HumanScript
 
             lookAtPlayer = true;
         }
+
+        if (lookAtPlayer && !GameManager.GameOver)
+            ShowClock();
 
         if (lookAtPlayer && !isRunning)
         {
@@ -309,7 +364,14 @@ public class EnemyScript : HumanScript
             return;
         }
 
-        // One burst is deadly, unless it hits a crate or an iron flask.
+        if (IsThrower)
+        {
+            Throw();
+            untilShot = nextThrow;
+            return;
+        }
+
+        // One burst is deadly, unless it hits a crate or an iron flask, or Jimmy dodges it.
         OnShoot(playerBodyPartToShoot);
         untilShot = nextShot;
     }
@@ -324,6 +386,12 @@ public class EnemyScript : HumanScript
 
         if (mark != null)
             Destroy(mark);
+
+        if (clock != null)
+            Destroy(clock.gameObject);
+
+        if (inHand != null)
+            Destroy(inHand);
     }
 
     //public void ShootAtTarget(Vector3 posTarget, Transform shootedTransform = null)

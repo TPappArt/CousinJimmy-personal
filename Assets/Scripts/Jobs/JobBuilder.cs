@@ -10,23 +10,23 @@ using UnityEngine.UI;
 /// </summary>
 public static class JobBuilder
 {
-    private const float ground = -0.5f;
-    private const float front = -4.2f, back = 14.5f, width = 16.8f; // a step, seen from where Jimmy stops
+    internal const float Ground = -0.5f;
+    private const float front = -4.2f; // where a step starts, seen from where Jimmy stops
     private const float gap = 9f, bridgeWidth = 6.46f;
     private const float walkSpeed = 5.5f, lookAhead = 2.5f;         // metres
-    private const float offCamera = 6.3f, screenAt = 5.6f;          // where the ones wait who run in later
+    private const float offCamera = 6.3f, screenAt = 5.6f, wallAt = 5.62f, behindWall = 6.6f; // where the ones wait who run in later
 
     private static readonly Vector3 root = new Vector3(-50.16f, 1f, 8.76f);
 
-    // The direction of every step, in degrees. No level goes straight on.
+    // How much every step turns away from straight on, in degrees.
     private static readonly float[][] turns =
     {
-        new[] { 0f, 38f, -14f, 26f },
-        new[] { 0f, -42f, 8f, -30f },
-        new[] { 0f, 30f, 62f, 20f },
-        new[] { 0f, -34f, -60f, -12f },
-        new[] { 0f, 48f, 4f, -36f },
-        new[] { 0f, -26f, 28f, -18f }
+        new[] { 0f, 38f, -8f, 30f, -16f, 24f, -20f },
+        new[] { 0f, -42f, 4f, -34f, 12f, -26f, 18f },
+        new[] { 0f, 30f, 60f, 18f, -24f, 14f, 48f },
+        new[] { 0f, -34f, -60f, -16f, 26f, -12f, -44f },
+        new[] { 0f, 44f, 2f, -38f, 4f, 40f, 0f },
+        new[] { 0f, -28f, 20f, 56f, 14f, -26f, 16f }
     };
 
     private static Material white;
@@ -37,6 +37,7 @@ public static class JobBuilder
         public readonly List<FriendlyScript> Friends = new List<FriendlyScript>();
         public readonly List<ShootTarget> Stash = new List<ShootTarget>();
         public int WaitLeft, WaitRight;
+        public bool IsInside;
         public float RoadSide; // -1 or 1 when a car needs the room behind the fight there
     }
 
@@ -56,6 +57,7 @@ public static class JobBuilder
         float[] heading = turns[index % turns.Length];
         Vector3 at = new Vector3(-0.28f, 0f, -7f - front);
         Transform step = null;
+        float back = 0f;
 
         for (int i = 0; i < job.Rooms.Length; ++i)
         {
@@ -69,20 +71,28 @@ public static class JobBuilder
                 at = to - Quaternion.Euler(0f, heading[i], 0f) * Vector3.forward * front;
             }
 
+            string plan = job.Rooms[i];
+            Places.Place place = Places.Of(ref plan);
+            back = place.Back;
             step = Child(phase, "Step " + (i + 1), at, heading[i]);
-            Slab(step, new Vector3(0f, -1f, (front + back) / 2f), new Vector3(width, 1f, back - front));
-            Room room = Furnish(step, job.Rooms[i], job);
-            Decorate(step, chapter, index + i, room);
+            Slab(step, new Vector3(0f, -1f, (front + back) / 2f), new Vector3(place.Width, 1f, back - front));
+            Room room = Furnish(step, plan, job, place);
+            float side = i % 2 == 0 ? -1f : 1f;
+
+            if (place.Build == null)
+                Decorate(step, chapter, index + i, room);
+            else
+                place.Build(step, room.RoadSide != 0f ? -room.RoadSide : side, i + 1 < job.Rooms.Length && heading[i + 1] < heading[i] ? -1f : 1f);
+
             Trigger(step);
             clusters[i] = new LevelPhaseScript.Cluster(room.Enemies.ToArray(), room.Friends.ToArray(), room.Stash.ToArray(), step.GetComponentsInChildren<DriveIn>());
 
-            float side = i % 2 == 0 ? -1f : 1f;
+            // Straight on at first, so that he faces the fight.
             path.Add(Local(phase, step, 0f, front + 1f));
             path.Add(at);
-            path.Add(Local(phase, step, 0f, 3f)); // straight on, so that he faces the fight
-            path.Add(Local(phase, step, side * 0.8f, 6.5f));
-            path.Add(Local(phase, step, side * 0.5f, 10f));
-            path.Add(Local(phase, step, 0f, back - 1f));
+
+            foreach (Vector2 point in place.Path)
+                path.Add(Local(phase, step, side * point.x, point.y));
         }
 
         float length = 0f;
@@ -162,15 +172,15 @@ public static class JobBuilder
         background.color = Color.white;
     }
 
-    private static Room Furnish(Transform step, string plan, JobCatalog.Job job)
+    private static Room Furnish(Transform step, string plan, JobCatalog.Job job, Places.Place place)
     {
-        Room room = new Room();
+        Room room = new Room { IsInside = place.IsInside };
 
         foreach (string piece in plan.Split(';'))
         {
             string[] word = piece.Trim().Split(' ');
             string kind = word[0];
-            Vector3 position = new Vector3(Number(word[1]), ground, Number(word[2]));
+            Vector3 position = new Vector3(Number(word[1]), Ground, Number(word[2]));
 
             switch (kind[0])
             {
@@ -188,6 +198,10 @@ public static class JobBuilder
                     break;
                 case 'R':
                     room.Enemies.Add(WithToughness(Enemy(step, position, job).ComeFrom(Aside(step, position, room), true), kind, false));
+                    break;
+                case 'T':
+                case 'O':
+                    room.Enemies.Add(WithToughness(Enemy(step, position, job).MakeThrower(kind[0] == 'O'), kind.Length > 1 ? kind : "T1", false));
                     break;
                 case 'N':
                     room.Enemies.Add(Enemy(step, position, job).Toughen(2, true).Mark());
@@ -229,14 +243,34 @@ public static class JobBuilder
                     Crane(step, position);
                     break;
                 case 'V':
-                    Road(step, position);
+                    Road(step, position, place.Width);
                     room.RoadSide = Mathf.Sign(position.x);
-                    DriveIn.Create(step, position);
+                    DriveIn car = DriveIn.Create(step, position);
+
+                    if (kind.Length > 1)
+                        Fill(car, step, kind[1] - '0', room, job);
+
+                    break;
+                case 'H':
+                    ShootTarget.CreateLoad("chandelier", step, position, 4.4f, 8.8f);
                     break;
             }
         }
 
         return room;
+    }
+
+    // The men in a car. They come at once when nobody else is there, or else after the others.
+    private static void Fill(DriveIn car, Transform step, int count, Room room, JobCatalog.Job job)
+    {
+        Vector2[] spots = { new Vector2(3.4f, 8.8f), new Vector2(-3.3f, 9.2f), new Vector2(1.9f, 9.8f), new Vector2(-1.2f, 10.4f) };
+        EnemyScript[] men = new EnemyScript[count];
+
+        for (int i = 0; i < count; ++i)
+            men[i] = Enemy(step, new Vector3(room.RoadSide * spots[i].x, Ground, spots[i].y), job).Toughen(1);
+
+        car.Load(men, room.Enemies.Count > 0);
+        room.Enemies.AddRange(men);
     }
 
     // "E3" takes three shots. A plain "E" gets his toughness from the job, see LevelPhaseScript.
@@ -268,10 +302,20 @@ public static class JobBuilder
         int others = left ? room.WaitLeft++ : room.WaitRight++;
         float side = left ? -1f : 1f;
 
-        if (others == 0)
-            Piece(step, "Paravan", new Vector3(side * screenAt, ground, standing.z - 1f), 90f);
+        if (room.IsInside)
+        {
+            if (others > 0)
+                return new Vector3(side * behindWall, Ground, standing.z + others * 0.4f);
 
-        return new Vector3(side * offCamera, ground, standing.z + 0.6f + others * 1.3f);
+            KeepWhite(ModelLibrary.Prop("side_door", step)).transform.localPosition = new Vector3(side * wallAt, Ground, standing.z);
+            step.GetChild(step.childCount - 1).localRotation = Quaternion.Euler(0f, -side * 90f, 0f);
+            return new Vector3(side * behindWall, Ground, standing.z);
+        }
+
+        if (others == 0)
+            Piece(step, "Paravan", new Vector3(side * screenAt, Ground, standing.z - 1f), 90f);
+
+        return new Vector3(side * offCamera, Ground, standing.z + 0.6f + others * 1.3f);
     }
 
     // A block to stand on. Returns how high its roof is.
@@ -295,7 +339,7 @@ public static class JobBuilder
     }
 
     // The way for a car that comes from the side.
-    private static void Road(Transform step, Vector3 position)
+    private static void Road(Transform step, Vector3 position, float width)
     {
         float side = position.x < 0f ? -1f : 1f;
         Slab(step, new Vector3(side * (width / 2f + 9.5f), -1f, position.z), new Vector3(20f, 1f, 4.6f));
@@ -313,10 +357,10 @@ public static class JobBuilder
             string far = side == focus ? chapter.Focus[seed % chapter.Focus.Length] : "white " + plain;
 
             if (room == null || room.RoadSide != side)
-                Piece(step, far, new Vector3(side * 5f, ground, behind), IsLong(far) ? 90f : 180f + side * 20f);
+                Piece(step, far, new Vector3(side * 5f, Ground, behind), IsLong(far) ? 90f : 180f + side * 20f);
 
             string near = "white " + chapter.Plain[(seed * 2 + side + 2) % chapter.Plain.Length];
-            Piece(step, near, new Vector3(side * 7.1f, ground, beside), IsLong(near) ? 0f : -side * 90f);
+            Piece(step, near, new Vector3(side * 7.1f, Ground, beside), IsLong(near) ? 0f : -side * 90f);
         }
     }
 
@@ -327,7 +371,7 @@ public static class JobBuilder
 
     // Names with a capital are pieces of the original levels, with their own colours. The others
     // come from ModelLibrary, and lose their colours when "white" stands before them.
-    private static void Piece(Transform step, string name, Vector3 position, float turn)
+    internal static void Piece(Transform step, string name, Vector3 position, float turn)
     {
         bool isWhite = name.StartsWith("white ");
         name = isWhite ? name.Substring(6) : name;
@@ -375,7 +419,7 @@ public static class JobBuilder
         piece.transform.position += off;
     }
 
-    private static GameObject Whiten(GameObject prop)
+    internal static GameObject Whiten(GameObject prop)
     {
         MeshRenderer renderer = prop.GetComponent<MeshRenderer>();
         Material[] materials = new Material[renderer.sharedMaterials.Length];
@@ -387,7 +431,23 @@ public static class JobBuilder
         return prop;
     }
 
-    private static void Block(Transform parent, Vector3 position, Vector3 size, bool solid)
+    /// <summary>What is painted white gets the white of the level, the rest keeps its colours.</summary>
+    internal static GameObject KeepWhite(GameObject prop)
+    {
+        MeshRenderer renderer = prop.GetComponent<MeshRenderer>();
+        Material[] materials = renderer.sharedMaterials;
+
+        for (int i = 0; i < materials.Length; ++i)
+        {
+            if (materials[i] == ModelLibrary.Paint(Color.white))
+                materials[i] = white;
+        }
+
+        renderer.sharedMaterials = materials;
+        return prop;
+    }
+
+    internal static void Block(Transform parent, Vector3 position, Vector3 size, bool solid)
     {
         ModelLibrary.Box(parent, position, size, Color.white, solid).GetComponent<MeshRenderer>().sharedMaterial = white;
     }

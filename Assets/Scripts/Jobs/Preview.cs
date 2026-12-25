@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Trying out any job in the browser: ?job=12 at the end of the page address opens job 12 with
-/// a full purse, &amp;gun=6 puts a gun in Jimmy's hand and &amp;auto=1 lets the game aim by itself.
+/// a full purse, &amp;gun=6 puts a gun in Jimmy's hand and &amp;auto=1 lets the game aim by itself,
+/// with &amp;dodge=1 it also gets out of the way.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
@@ -13,6 +14,7 @@ public static class Preview
 
     public static readonly bool IsOn = Read("job") > 0;
     public static readonly bool AutoAims = IsOn && Read("auto") > 0;
+    public static readonly bool AutoDodges = AutoAims && Read("dodge") > 0;
 
     /// <summary>The gun whose blueprint has to turn up, or 0.</summary>
     public static int Blueprint { get { return IsOn ? Mathf.Clamp(Read("bp") - 1, 0, Arsenal.All.Length - 1) : 0; } }
@@ -53,7 +55,7 @@ public static class Preview
         foreach (ShootTarget thing in Object.FindObjectsOfType<ShootTarget>())
         {
             if (!thing.IsBroken && thing.Is != ShootTarget.Kind.Property)
-                Choose(from, thing.GetComponent<Collider>().bounds.center, 0f, ref best, ref target);
+                Choose(from, thing.GetComponent<Collider>().bounds.center, thing.Is == ShootTarget.Kind.Thrown ? -12f : thing.Strength > 1 ? 30f : 0f, ref best, ref target);
         }
 
         foreach (HumanBodyPartScript part in Object.FindObjectsOfType<HumanBodyPartScript>())

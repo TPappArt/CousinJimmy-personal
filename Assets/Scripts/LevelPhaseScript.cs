@@ -169,22 +169,7 @@ public class LevelPhaseScript : MonoBehaviour
 
     public void OnEnemiesHostile(int clusterIndex)
     {
-        const float secondsPerShot = 0.8f;
-        float extra = (ShotsFor(clusterIndex) - allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length) * secondsPerShot;
-
-        for (int i = 0; i < allEnemyClusters[clusterIndex].AllEnemiesFromCluster.Length; ++i)
-        {
-            allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].GiveTime(extra);
-
-            if (!allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsBackup)
-                allEnemyClusters[clusterIndex].AllEnemiesFromCluster[i].IsHostile = true;
-        }
-
-        if (builtClusters != null)
-        {
-            foreach (DriveIn car in builtClusters[clusterIndex].Cars)
-                car.Go();
-        }
+        CallWave(clusterIndex, false);
 
         for (int j = 0; j < allEnemyClusters[clusterIndex].AllFriendliesFromCluster.Length; ++j)
         {
@@ -208,13 +193,59 @@ public class LevelPhaseScript : MonoBehaviour
             anybody = true;
         }
 
-        foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
-        {
-            if (!enemy.IsDead)
-                enemy.IsHostile = true;
-        }
+        if (anybody)
+            CallWave(clusterIndex, true);
 
         return anybody;
+    }
+
+    /// <summary>The wave that was called last came in a car.</summary>
+    public bool CarIsComing { get; private set; }
+
+    // They do not all shoot at the same moment: one clock after the other runs out, with time to
+    // shoot everybody whose clock is shorter. The throwers begin, and the marked man, who runs
+    // away instead, comes last.
+    private void CallWave(int clusterIndex, bool isBackup)
+    {
+        const float firstPart = 0.42f, partPerShot = 0.27f; // of the patience
+        const int mostShots = 4;                            // a boss would wait forever
+        CarIsComing = false;
+        List<EnemyScript> wave = new List<EnemyScript>();
+
+        foreach (EnemyScript enemy in allEnemyClusters[clusterIndex].AllEnemiesFromCluster)
+        {
+            if (enemy.IsDead || enemy.IsBackup != isBackup)
+                continue;
+
+            // Any order, but the throwers at the front and the marked man at the end.
+            int place = enemy.IsThrower ? 0 : enemy.IsMarked ? wave.Count : Random.Range(wave.FindAll(a => a.IsThrower).Count, wave.FindIndex(a => a.IsMarked) < 0 ? wave.Count + 1 : wave.Count);
+            wave.Insert(place, enemy);
+        }
+
+        float shots = isBackup || builtClusters == null ? 0f : builtClusters[clusterIndex].Stash.Length * 0.6f;
+
+        foreach (EnemyScript enemy in wave)
+        {
+            shots += Mathf.Min(enemy.Toughness, mostShots);
+            enemy.SetClock(enemy.Patience * (enemy.IsThrower ? firstPart : firstPart + partPerShot * shots));
+            enemy.IsHostile = true;
+
+            // What he throws has to be shot too.
+            if (enemy.IsThrower)
+                shots += 1f;
+        }
+
+        if (builtClusters == null)
+            return;
+
+        foreach (DriveIn car in builtClusters[clusterIndex].Cars)
+        {
+            if (car.IsBackup != isBackup)
+                continue;
+
+            car.Go();
+            CarIsComing |= car.IsFull;
+        }
     }
 
     public bool CheckIfClusterIsClean(int clusterIndex)

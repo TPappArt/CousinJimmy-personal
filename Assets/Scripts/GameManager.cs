@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour
     private Vector2 crosshair = new Vector2(0f, 88f);   // where the gun has got to
     private Vector2 aimVelocity;
     private Vector2 lastFinger;
-    private int aimFinger = -1;
+    private int aimFinger = -1, dodgeFinger = -1;
     private bool touchWasUsed, mouseHasMoved;
     private Vector3 firstMousePosition;
     private float loadValueArrow = 0f;
@@ -59,6 +59,9 @@ public class GameManager : MonoBehaviour
     private int ammo;
     private float reloadLeft;
     private int stashSmashed, stashCount;
+    private int dodgesPaid;
+    private bool hasWarned;
+    private const int mostDodgesPaid = 4; // a job, or somebody would dodge all day
 
     /// <summary>Which job of JobCatalog is up.</summary>
     public int JobIndex { get; private set; }
@@ -132,6 +135,10 @@ public class GameManager : MonoBehaviour
     {
         ++JobStats.Shots;
         playerScript.ShootAtTarget(shootHit.point);
+        Thrown thrown = shootHit.collider.GetComponent<Thrown>();
+
+        if (thrown != null)
+            thrown.Hold();
 
         if (--ammo <= 0)
             reloadLeft = Arsenal.Current.Reload;
@@ -165,6 +172,8 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        ReadDodge();
+
         if (!IsAimHeld())
         {
             loadValueArrow = 0f;
@@ -197,7 +206,11 @@ public class GameManager : MonoBehaviour
         SwingGun();
         Ray ray = CameraManager.Instance.MainCamera.ScreenPointToRay(aimArrow.position);
 
-        if (reloadLeft <= 0f && FindTarget(ray))
+        if (playerScript.IsDodging)
+        {
+            loadValueArrow = 0f;
+        }
+        else if (reloadLeft <= 0f && FindTarget(ray))
         {
             loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
 
@@ -214,6 +227,60 @@ public class GameManager : MonoBehaviour
         }
 
         aimArrowLoadImage.fillAmount = loadValueArrow;
+    }
+
+    // The button on the screen, the space bar or the right mouse button.
+    private void ReadDodge()
+    {
+        bool wants = Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(1)
+            || Input.touchCount == 0 && Input.GetMouseButtonDown(0) && Hud.IsOnDodge(Input.mousePosition)
+            || Preview.AutoDodges && playerScript.ThreatIn < 0.5f;
+
+        for (int i = 0; i < Input.touchCount; ++i)
+        {
+            Touch touch = Input.GetTouch(i);
+
+            if (touch.phase == TouchPhase.Began && Hud.IsOnDodge(touch.position))
+            {
+                wants = true;
+                dodgeFinger = touch.fingerId;
+            }
+            else if (touch.fingerId == dodgeFinger && (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled))
+            {
+                dodgeFinger = -1;
+            }
+        }
+
+        bool isLastResort = playerScript.ThreatIn < 2f;
+
+        if (!wants || !playerScript.Dodge())
+            return;
+
+        if (isLastResort && ++dodgesPaid <= mostDodgesPaid)
+        {
+            Blueprints.Earn(Blueprints.ForDodge);
+            ShowPoints();
+        }
+    }
+
+    // The finger that is not on the dodge button. It stays the same one while it is down.
+    private bool FindAimTouch(out Touch aim)
+    {
+        aim = default(Touch);
+        bool found = false;
+
+        for (int i = 0; i < Input.touchCount; ++i)
+        {
+            Touch touch = Input.GetTouch(i);
+
+            if (touch.fingerId == dodgeFinger || found && touch.fingerId != aimFinger)
+                continue;
+
+            aim = touch;
+            found = true;
+        }
+
+        return found;
     }
 
     // The crosshair follows the finger as quickly as the weight of the gun allows.
@@ -261,12 +328,13 @@ public class GameManager : MonoBehaviour
 
     // Phones aim by dragging a finger, desktops point with the mouse. The browser
     // build can be either, so there it depends on whether a finger is down.
-    private static bool AimsByTouch()
+    private bool AimsByTouch()
     {
 #if UNITY_EDITOR || UNITY_STANDALONE
         return false;
 #else
-        return Input.touchCount > 0;
+        Touch touch;
+        return FindAimTouch(out touch);
 #endif
     }
 
@@ -311,7 +379,11 @@ public class GameManager : MonoBehaviour
     // direction. A finger that comes down among the enemies takes the crosshair along.
     private void AimWithTouch()
     {
-        Touch touch = Input.GetTouch(0);
+        Touch touch;
+
+        if (!FindAimTouch(out touch))
+            return;
+
         RectTransform canvas = (RectTransform)aimArrow.parent;
         Vector2 half = canvas.rect.size * 0.5f;
         float unitsPerPixel = canvas.rect.width / Screen.width;
@@ -426,6 +498,21 @@ public class GameManager : MonoBehaviour
     {
         canShoot = allowShoot;
         SetTimeScale(timeScale, transSpeed);
+    }
+
+    /// <summary>The first one of a job comes with a word of advice.</summary>
+    public void OnThrown()
+    {
+        if (!hasWarned)
+            Hud.ShowGoal("Shoot it out of the sky!");
+
+        hasWarned = true;
+    }
+
+    /// <summary>Why it is over, in case that Jimmy does not survive this.</summary>
+    public void LoseBy(string reason)
+    {
+        FailReason = reason;
     }
 
     public void FailJob(string reason)
@@ -630,6 +717,9 @@ public class GameManager : MonoBehaviour
         allLevelPhases[currentPhaseIndex].OnEnemiesHostile(currentClusterIndex);
         CallBackup();
 
+        if (allLevelPhases[currentPhaseIndex].CarIsComing)
+            Hud.ShowGoal("Watch out, a car!");
+
         if (allLevelPhases[currentPhaseIndex].HasBlueprint(currentClusterIndex))
             Hud.ShowGoal("A blueprint! Shoot it!");
     }
@@ -637,7 +727,7 @@ public class GameManager : MonoBehaviour
     private void CallBackup()
     {
         if (currentClusterIndex >= 0 && currentPhaseIndex < allLevelPhases.Length && allLevelPhases[currentPhaseIndex].CallBackup(currentClusterIndex))
-            Hud.ShowGoal("Here come more of them!");
+            Hud.ShowGoal(allLevelPhases[currentPhaseIndex].CarIsComing ? "Watch out, a car!" : "Here come more of them!");
     }
 
     public void OnEnemyKill(EnemyScript enemy)
@@ -681,7 +771,7 @@ public class GameManager : MonoBehaviour
         levelEndPhase = endPhase;
     }
 
-    public HumanScript RequestPlayerScript()
+    public PlayerScript RequestPlayerScript()
     {
         return playerScript;
     }

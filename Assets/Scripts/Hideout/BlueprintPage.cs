@@ -70,7 +70,9 @@ public class BlueprintPage : MonoBehaviour
         {
             RectTransform row = BarUi.Box(panel, top, new Vector2(0f, y - 58f), new Vector2(460f, 118f), new Color(0.16f, 0.33f, 0.56f)).rectTransform;
             BarUi.Text(row, middle, new Vector2(0f, 24f), new Vector2(430f, 50f), 23f, BarUi.White, "FOUND: " + Arsenal.All[Blueprints.FoundNow].Name);
-            BarUi.Text(row, middle, new Vector2(0f, -24f), new Vector2(430f, 50f), 17f, BarUi.White, "Work on it at GUNS in the speakeasy. Points are for hits, dodges and broken things.");
+            BarUi.Text(row, middle, new Vector2(0f, -24f), new Vector2(430f, 50f), 17f, BarUi.White, Blueprints.IsCollecting(Blueprints.FoundNow)
+                ? "Jimmy is working on it already. Points are for hits, dodges and broken things."
+                : "Jimmy has his hands full with two others. Swap them at GUNS in the speakeasy.");
         }
 
         BarUi.Button(panel, bottom, new Vector2(0f, 50f), new Vector2(260f, 62f), BarUi.Red, "CONTINUE", 26f, () =>

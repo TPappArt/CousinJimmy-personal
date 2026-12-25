@@ -16,9 +16,11 @@ public class BulletScript : MonoBehaviour
     private string hitTag;
 
     //for enemyBullet
+    private const float flightTime = 0.95f; // seconds, long enough to dodge it
+    private const float enemyBulletSize = 1.9f;
     private float moveTransition;
+    private bool hasPassed;
     private Vector3 targetPosition;
-    private float speedByDistance;
     private HumanBodyPartScript bodyPartScript;
 
     //for Jimmy's bullets
@@ -54,7 +56,7 @@ public class BulletScript : MonoBehaviour
         if (IsEnemyBullet && !(human is PlayerScript))
             return true;
 
-        if (!IsEnemyBullet && human is PlayerScript)
+        if (human is PlayerScript && (!IsEnemyBullet || ((PlayerScript)human).IsSafe))
             return true;
 
         // Somebody who is down already: push him and fly on.
@@ -92,8 +94,15 @@ public class BulletScript : MonoBehaviour
         }
         else
         {
-            moveTransition += speedByDistance * Time.fixedUnscaledDeltaTime;
-            transform.position = Vector3.Lerp(startPos, targetPosition, moveTransition);
+            moveTransition += Time.fixedUnscaledDeltaTime / flightTime;
+            transform.position = Vector3.LerpUnclamped(startPos, targetPosition, moveTransition);
+
+            // He stepped aside, so it flies past him.
+            if (hasPassed || moveTransition >= 1f && GameManager.Instance.RequestPlayerScript().IsSafe)
+            {
+                hasPassed = true;
+                return;
+            }
 
             if (moveTransition >= 1f)
             {
@@ -139,7 +148,7 @@ public class BulletScript : MonoBehaviour
         if (target != null && !IsEnemyBullet)
         {
             CountHit();
-            target.Break();
+            target.Hit(damage);
             return pierces;
         }
 
@@ -178,7 +187,7 @@ public class BulletScript : MonoBehaviour
         if (withFlash)
             Instantiate(muzzleFlashPrefab, transform.position, transform.rotation);
 
-        StartCoroutine(OnDestroyCo());
+        StartCoroutine(OnDestroyCo(0.5f));
 
         isMove = true;
     }
@@ -191,10 +200,11 @@ public class BulletScript : MonoBehaviour
 
         Instantiate(muzzleFlashPrefab, transform.position, transform.rotation);
 
-        StartCoroutine(OnDestroyCo());
+        StartCoroutine(OnDestroyCo(flightTime * 1.6f));
+        transform.localScale *= enemyBulletSize;
+        GameManager.Instance.RequestPlayerScript().Threaten(flightTime);
 
         targetPosition = shootedTransform.position + new Vector3(0f, 0.3f, 0f);
-        speedByDistance = speed / (Vector3.Distance(startPos, targetPosition) / speed) / 63f;
 
         bodyPartScript = shootedTransform.GetComponent<HumanBodyPartScript>();
 
@@ -202,10 +212,9 @@ public class BulletScript : MonoBehaviour
         isMove = true;
     }
 
-    private IEnumerator OnDestroyCo()
+    private IEnumerator OnDestroyCo(float seconds)
     {
-        yield return new WaitForSecondsRealtime(0.5f);
-        //yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSecondsRealtime(seconds);
 
         Destroy(gameObject);
 

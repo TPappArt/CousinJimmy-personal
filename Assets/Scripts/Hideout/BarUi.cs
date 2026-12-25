@@ -16,7 +16,7 @@ public class BarUi
 
     private static TMP_FontAsset font;
     private static Material letters;
-    private static Sprite rounded;
+    private static Sprite rounded, round;
 
     /// <summary>All texts use the font that the scene already has.</summary>
     public static void Init(TextMeshProUGUI sample)
@@ -54,6 +54,16 @@ public class BarUi
         image.type = Image.Type.Sliced;
         image.color = color;
         Place(image.rectTransform, parent, anchor, position, size);
+        return image;
+    }
+
+    /// <summary>A round one.</summary>
+    public static Image Disc(Transform parent, Vector2 anchor, Vector2 position, float size, Color color)
+    {
+        Image image = new GameObject("Disc", typeof(RectTransform)).AddComponent<Image>();
+        image.sprite = Round();
+        image.color = color;
+        Place(image.rectTransform, parent, anchor, position, Vector2.one * size);
         return image;
     }
 
@@ -141,11 +151,17 @@ public class BarUi
 
     private static Sprite Rounded()
     {
-        if (rounded != null)
-            return rounded;
+        return rounded != null ? rounded : rounded = Corners(48, 16f);
+    }
 
-        const int size = 48;
-        const float radius = 16f;
+    private static Sprite Round()
+    {
+        return round != null ? round : round = Corners(128, 64f);
+    }
+
+    // A white square with round corners.
+    private static Sprite Corners(int size, float radius)
+    {
         Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         Color32[] pixels = new Color32[size * size];
 
@@ -162,7 +178,6 @@ public class BarUi
 
         texture.SetPixels32(pixels);
         texture.Apply();
-        rounded = Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect, Vector4.one * radius);
-        return rounded;
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect, Vector4.one * radius);
     }
 }

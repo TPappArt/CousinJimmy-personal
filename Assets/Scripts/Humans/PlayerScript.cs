@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 
@@ -26,6 +27,127 @@ public class PlayerScript : HumanScript
         {
             torsoToRotate.localRotation = torsoRotation;
         }
+
+        // His legs point where he runs, and he ducks a little.
+        if (turnAside != 0f)
+            hips.rotation = transform.rotation * Quaternion.Euler(dodgeLean * Mathf.Abs(turnAside), dodgeTurn * turnAside, 0f) * Quaternion.Inverse(transform.rotation) * hips.rotation;
+    }
+
+    private const float dodgeRest = 4.5f;       // seconds until he can do it again
+    private const float dodgeSafe = 1f;         // seconds that nothing hits him
+    private const float dodgeStep = 2.1f, shortStep = 0.8f; // metres
+    private const float outTime = 0.28f, awayTime = 0.3f, backTime = 0.36f;
+    private const float dodgeTurn = 62f, dodgeLean = 16f;   // degrees
+
+    private Transform hips;
+    private float dodgedAt = -100f, turnAside, dodgeSide = 1f;
+    private readonly List<float> threats = new List<float>(); // when something will hit him
+
+    public bool IsDodging { get; private set; }
+
+    public bool IsSafe { get { return Time.unscaledTime < safeUntil; } }
+
+    /// <summary>From 0 to 1: how far he is with catching his breath after the last one.</summary>
+    public float DodgeReady { get { return Mathf.Clamp01((Time.unscaledTime - dodgedAt) / dodgeRest); } }
+
+    /// <summary>Something is on its way to him.</summary>
+    public void Threaten(float seconds)
+    {
+        threats.Add(Time.unscaledTime + seconds);
+    }
+
+    /// <summary>Seconds until the next thing hits him, or a very long time.</summary>
+    public float ThreatIn
+    {
+        get
+        {
+            float next = float.MaxValue;
+            threats.RemoveAll(at => at < Time.unscaledTime);
+
+            foreach (float at in threats)
+                next = Mathf.Min(next, at - Time.unscaledTime);
+
+            return next;
+        }
+    }
+
+    /// <summary>The last resort: a quick run to the side and back, while everything flies past.</summary>
+    public bool Dodge()
+    {
+        if (IsDead || IsDodging || DodgeReady < 1f)
+            return false;
+
+        dodgedAt = Time.unscaledTime;
+        safeUntil = Mathf.Max(safeUntil, dodgedAt + dodgeSafe);
+        StartCoroutine(DodgeCo());
+        return true;
+    }
+
+    private IEnumerator DodgeCo()
+    {
+        IsDodging = true;
+        torsoRotated = false;
+
+        if (hips == null)
+            hips = ModelLibrary.FindDeep(transform, "mixamorig:Hips");
+
+        bool wasOnHisWay = moveSequence != null && moveSequence.IsActive();
+
+        if (wasOnHisWay)
+            moveSequence.Pause();
+
+        // Another side every time, unless something is in the way there.
+        dodgeSide = -dodgeSide;
+
+        if (!IsFree(dodgeSide) && IsFree(-dodgeSide))
+            dodgeSide = -dodgeSide;
+
+        Vector3 home = transform.position, aside = transform.right * dodgeSide * (IsFree(dodgeSide) ? dodgeStep : shortStep);
+        humanAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        humanAnimator.speed = 1.25f;
+        UpdateHumanState(2);
+
+        const float all = outTime + awayTime + backTime;
+
+        for (float t = 0f; t < all && !IsDead; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f))
+        {
+            bool isBack = t > outTime + awayTime;
+            float part = isBack ? 1f - (t - outTime - awayTime) / backTime : Mathf.Clamp01(t / outTime);
+            transform.position = home + aside * Mathf.SmoothStep(0f, 1f, part);
+            float wanted = isBack ? -dodgeSide * Mathf.Sin(part * Mathf.PI) : dodgeSide * Mathf.Sin(Mathf.Clamp01(t / (outTime + awayTime)) * Mathf.PI);
+            turnAside = Mathf.MoveTowards(turnAside, wanted, Time.unscaledDeltaTime * 9f);
+            yield return null;
+        }
+
+        turnAside = 0f;
+
+        if (IsDead)
+            yield break;
+
+        transform.position = home;
+        humanAnimator.updateMode = AnimatorUpdateMode.Normal;
+        IsDodging = false;
+
+        if (wasOnHisWay && moveSequence != null && moveSequence.IsActive())
+        {
+            UpdateHumanState(1);
+            moveSequence.Play();
+        }
+        else
+        {
+            UpdateHumanState(0);
+        }
+    }
+
+    private bool IsFree(float side)
+    {
+        foreach (RaycastHit hit in Physics.SphereCastAll(transform.position + Vector3.up * 1.2f, 0.4f, transform.right * side, dodgeStep, -1, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider.GetComponentInParent<PlayerScript>() == null && hit.collider.GetComponent<HumanBodyPartScript>() == null)
+                return false;
+        }
+
+        return true;
     }
 
     private const float paceChange = 2.5f; // a second
@@ -40,7 +162,7 @@ public class PlayerScript : HumanScript
     // His legs keep the same pace, so that he does not slide.
     private void Update()
     {
-        if (IsDead)
+        if (IsDead || IsDodging)
             return;
 
         pace = Mathf.MoveTowards(pace, wantedPace, Mathf.Min(Time.unscaledDeltaTime, 0.1f) * paceChange);
@@ -50,13 +172,13 @@ public class PlayerScript : HumanScript
             moveSequence.timeScale = pace;
     }
 
-    private float safeUntil;
+    private float safeUntil = -100f;
     private bool flaskUsed;
 
     /// <summary>The iron flask takes one bullet, and the rest of that burst.</summary>
     public override bool TakeHit(int damage)
     {
-        if (Time.unscaledTime < safeUntil)
+        if (IsSafe)
             return false;
 
         if (flaskUsed || !Drinks.Has(Drinks.IronFlask))

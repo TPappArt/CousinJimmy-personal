@@ -3,14 +3,14 @@ using UnityEngine;
 
 /// <summary>
 /// How Jimmy gets new guns. Every second or third job has a blueprint floating over a fight.
-/// Once it is found he can work on it in the gun cabinet, on two at a time: then everything he
-/// does in a job counts for them, until the points are full and the gun is his. The points
-/// stay on a blueprint that is put away.
+/// He works on two at a time, and starts on a new one by himself while there is room: then
+/// everything he does in a job counts for them, until the points are full and the gun is his.
+/// In the gun cabinet he can swap them. The points stay on a blueprint that is put away.
 /// </summary>
 public static class Blueprints
 {
     public const int AtOnce = 2;
-    public const int ForDodge = 15, ForHeadshot = 5, ForKeg = 20, ForCrate = 15;
+    public const int ForDodge = 15, ForHeadshot = 5, ForKeg = 20, ForCrate = 15, ForThrown = 10;
 
     /// <summary>What happened in this job, for the page after it.</summary>
     public static int Earned { get; private set; }
@@ -26,6 +26,28 @@ public static class Blueprints
     {
         Earned = FoundNow = 0;
         FinishedNow.Clear();
+        FillUp();
+    }
+
+    // No points should go to waste while a blueprint lies in the drawer. The one that is nearest
+    // to a gun goes first.
+    private static void FillUp()
+    {
+        while (HasRoom)
+        {
+            int best = -1;
+
+            for (int i = 0; i < Arsenal.All.Length; ++i)
+            {
+                if (IsFound(i) && !Arsenal.Owns(i) && !IsCollecting(i) && (best < 0 || Part(i) > Part(best)))
+                    best = i;
+            }
+
+            if (best < 0)
+                return;
+
+            Toggle(best);
+        }
     }
 
     public static bool IsFound(int gun)
@@ -122,6 +144,7 @@ public static class Blueprints
         FoundNow = gun;
         Data.Blueprints[gun] = 1;
         Data.NextBlueprint = Random.Range(2, 4) + 1; // this job still counts one down
+        FillUp();
         DataManager.Instance.SaveGlobalData();
     }
 
@@ -147,6 +170,8 @@ public static class Blueprints
             Data.PlayerLockedGunsData[gun] = 1;
             FinishedNow.Add(gun);
         }
+
+        FillUp();
 
         if (isWon && Data.NextBlueprint > 1)
             --Data.NextBlueprint;

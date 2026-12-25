@@ -8,9 +8,9 @@ using UnityEngine;
 /// </summary>
 public class ShootTarget : MonoBehaviour
 {
-    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car }
+    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car, Thrown }
 
-    private const float kegRadius = 3.2f, carRadius = 3.6f, loadRadius = 2.3f;
+    private const float kegRadius = 3.2f, carRadius = 3.6f, loadRadius = 2.3f, airRadius = 2.2f;
     private const float fallTime = 0.4f;
     private const int bigPoints = 30; // things that are worth this much go up in flames
 
@@ -20,6 +20,9 @@ public class ShootTarget : MonoBehaviour
 
     /// <summary>For the blueprints. A blueprint has the number of its gun instead.</summary>
     public int Points { get; private set; }
+
+    /// <summary>How much it takes: a car full of men does not go up at the first shot.</summary>
+    public int Strength = 1;
 
     private GameObject rope;
     private float fallsBy;
@@ -75,6 +78,17 @@ public class ShootTarget : MonoBehaviour
         transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.05f);
     }
 
+    /// <summary>One bullet of Jimmy.</summary>
+    public void Hit(int damage)
+    {
+        Strength -= damage;
+
+        if (Strength <= 0)
+            Break();
+        else
+            Boom(transform.position + Vector3.up * 0.8f, 0.35f);
+    }
+
     public void Break()
     {
         if (IsBroken)
@@ -97,10 +111,12 @@ public class ShootTarget : MonoBehaviour
             Explode(transform.position + Vector3.up * 0.5f, kegRadius, 4);
         else if (Is == Kind.Car)
             Explode(transform.position + Vector3.up * 0.5f, carRadius, 4);
+        else if (Is == Kind.Thrown)
+            ExplodeInTheAir();
         else if (Is == Kind.Property && Points >= bigPoints)
             Boom(transform.TransformPoint(middle));
 
-        if (Is != Kind.Keg && Is != Kind.Blueprint)
+        if (Is != Kind.Keg && Is != Kind.Blueprint && Is != Kind.Thrown)
             Splinter();
 
         GameManager.Instance.OnTargetBroken(this);
@@ -126,9 +142,11 @@ public class ShootTarget : MonoBehaviour
         GameManager.Instance.OnTargetBroken(this);
     }
 
-    private static void Boom(Vector3 center)
+    public static void Boom(Vector3 center, float size = 1f)
     {
-        Destroy(Instantiate(Resources.Load<GameObject>("Pieces/Explosion"), center, Quaternion.identity), 4f);
+        GameObject explosion = Instantiate(Resources.Load<GameObject>("Pieces/Explosion"), center, Quaternion.identity);
+        explosion.transform.localScale *= size;
+        Destroy(explosion, 4f);
         SoundManager.Instance.PlaySound(SoundManager.SoundType.PistolSound);
     }
 
@@ -139,7 +157,15 @@ public class ShootTarget : MonoBehaviour
         Hurt(center, radius, damage);
     }
 
-    private static void Hurt(Vector3 center, float radius, int damage)
+    // Right after it was thrown it takes the thrower along. Bystanders are safe, because nobody
+    // can see that coming.
+    private void ExplodeInTheAir()
+    {
+        Boom(transform.position, 0.8f);
+        Hurt(transform.position, airRadius, 2, true);
+    }
+
+    private static void Hurt(Vector3 center, float radius, int damage, bool onlyEnemies = false)
     {
         HashSet<HumanScript> hurt = new HashSet<HumanScript>();
 
@@ -147,12 +173,15 @@ public class ShootTarget : MonoBehaviour
         {
             ShootTarget target = hit.GetComponent<ShootTarget>();
 
-            if (target != null && target.Is != Kind.Blueprint)
+            if (target != null && target.Is != Kind.Blueprint && !onlyEnemies)
                 target.Break();
 
             HumanBodyPartScript part = hit.GetComponent<HumanBodyPartScript>();
 
             if (part == null || part.HumanParentScript == null || part.HumanParentScript is PlayerScript)
+                continue;
+
+            if (onlyEnemies && !(part.HumanParentScript is EnemyScript))
                 continue;
 
             if (hurt.Add(part.HumanParentScript))

@@ -14,6 +14,9 @@ public class JobHud : MonoBehaviour
     private GameObject goalPlate, ammoPlate, stashPlate, pointsPlate;
     private float bossWidth;
     private Coroutine goalTimer;
+    private RectTransform dodge;
+    private Image dodgeBack, dodgeRing;
+    private Image alarm;
 
     public static JobHud Create()
     {
@@ -27,6 +30,17 @@ public class JobHud : MonoBehaviour
     private void Build(RectTransform root)
     {
         canvas = root;
+        alarm = BarUi.Fill(canvas, Color.clear);
+
+        // Within reach of a right thumb, while the left one aims.
+        dodgeBack = BarUi.Disc(canvas, new Vector2(1f, 0f), new Vector2(-74f, 104f), 118f, BarUi.Dark);
+        dodge = dodgeBack.rectTransform;
+        dodgeRing = BarUi.Disc(dodge, middle, Vector2.zero, 108f, BarUi.Green);
+        dodgeRing.type = Image.Type.Filled;
+        dodgeRing.fillMethod = Image.FillMethod.Radial360;
+        dodgeRing.fillOrigin = (int)Image.Origin360.Top;
+        BarUi.Disc(dodge, middle, Vector2.zero, 88f, BarUi.Dark);
+        BarUi.Text(dodge, middle, Vector2.zero, new Vector2(84f, 40f), 23f, BarUi.White, "DODGE");
         // Dark plates, because most skies are too pale to read on.
         goalPlate = BarUi.Box(canvas, middle, new Vector2(0f, 190f), new Vector2(500f, 84f), BarUi.Dark).gameObject;
         goalPlate.SetActive(false);
@@ -46,6 +60,39 @@ public class JobHud : MonoBehaviour
         bossBar.anchoredPosition = new Vector2(5f, 0f);
         bossName = BarUi.Text(bossBack, middle, new Vector2(0f, 28f), new Vector2(360f, 30f), 22f, BarUi.White, "");
         bossBack.gameObject.SetActive(false);
+    }
+
+    /// <summary>A clock to hang over somebody. Whoever gets it destroys it.</summary>
+    public ShotClock AddClock()
+    {
+        ShotClock clock = ShotClock.Create(canvas);
+        clock.transform.SetAsFirstSibling();
+        return clock;
+    }
+
+    /// <summary>Is this place on the screen on the dodge button? A bit beside it counts too.</summary>
+    public bool IsOnDodge(Vector2 screenPoint)
+    {
+        Vector2 local;
+        return dodge.gameObject.activeSelf && RectTransformUtility.ScreenPointToLocalPointInRectangle(dodge, screenPoint, null, out local) && local.magnitude < 72f;
+    }
+
+    // The button fills up after a dodge. It shouts when something is about to hit Jimmy.
+    private void Update()
+    {
+        PlayerScript player = GameManager.Instance.RequestPlayerScript();
+
+        if (player == null || !dodge.gameObject.activeSelf)
+            return;
+
+        float ready = player.DodgeReady;
+        bool isDanger = player.ThreatIn < 2f && !player.IsSafe;
+        bool isCall = isDanger && ready >= 1f;
+        float beat = Mathf.Sin(Time.unscaledTime * 22f);
+        dodgeRing.fillAmount = ready;
+        dodgeRing.color = isCall ? BarUi.Red : ready >= 1f ? BarUi.Green : BarUi.Grey;
+        dodge.localScale = Vector3.one * (isCall ? 1.2f + beat * 0.08f : 1f);
+        alarm.color = new Color(0.9f, 0.1f, 0.1f, isDanger ? 0.16f + beat * 0.06f : 0f);
     }
 
     public void ShowGoal(string words)
@@ -98,6 +145,8 @@ public class JobHud : MonoBehaviour
         ammoPlate.SetActive(false);
         stashPlate.SetActive(false);
         pointsPlate.SetActive(false);
+        dodge.gameObject.SetActive(false);
+        alarm.color = Color.clear;
         goal.text = ammo.text = stash.text = "";
         bossBack.gameObject.SetActive(false);
 
