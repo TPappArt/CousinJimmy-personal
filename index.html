@@ -41,6 +41,17 @@
         config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
       }
 
+      // Android can take a touch away: the notification shade, a swipe from the edge, a call.
+      // Unity then puts its mouse infinitely far away and crashes, so it gets a lifted finger.
+      window.addEventListener("touchcancel", function (e) {
+        if (e.target !== canvas) return;
+        e.stopImmediatePropagation();
+        canvas.dispatchEvent(new TouchEvent("touchend", {
+          bubbles: true, cancelable: true,
+          touches: Array.from(e.touches), targetTouches: Array.from(e.targetTouches), changedTouches: Array.from(e.changedTouches)
+        }));
+      }, true);
+
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = function () {
