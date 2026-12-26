@@ -303,7 +303,7 @@ public class EnemyScript : HumanScript
         yield return RunCo(FindSpot());
         isReacting = false;
         untilShot = Mathf.Max(untilShot, Patience * afterRun);
-        GameManager.Instance.OnEnemyDodged();
+        GameManager.Instance.OnEnemyDodged(this);
     }
 
     // Turns to where he goes, runs there and turns back to Jimmy. All of it in real time: the

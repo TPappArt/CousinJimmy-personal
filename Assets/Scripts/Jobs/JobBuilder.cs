@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Builds the levels that have no prefab, out of the rooms in JobCatalog. They are shaped like
 /// the original ones: white platforms with a fight on each, in another direction every time, and
-/// white bridges between them. Only the pieces that matter have a colour.
+/// white bridges between them. Only what a bullet does something to has a colour, see Whiten.
 /// </summary>
 public static class JobBuilder
 {
@@ -29,8 +29,6 @@ public static class JobBuilder
         new[] { 0f, -28f, 20f, 56f, 14f, -26f, 16f }
     };
 
-    private static Material white;
-
     private class Room
     {
         public readonly List<EnemyScript> Enemies = new List<EnemyScript>();
@@ -47,7 +45,6 @@ public static class JobBuilder
         JobCatalog.Chapter chapter = JobCatalog.ChapterOf(index);
         GameObject level = new GameObject("Job " + job.Name);
         level.transform.position = root;
-        PickWhite(job.Type == JobType.Blackout);
 
         Transform phase = Child(level.transform, "Phase", Vector3.zero, 0f);
         Bridge(phase, new Vector3(-0.28f, 0f, -38f), new Vector3(-0.28f, 0f, -7f), 0f);
@@ -117,17 +114,35 @@ public static class JobBuilder
         return level;
     }
 
-    // The white of the original levels. It shines a little by itself, which would spoil a blackout.
-    private static void PickWhite(bool dark)
+    internal const string Rope = "Rope";
+
+    /// <summary>
+    /// Everything in a level is white, except what is worth a bullet: kegs, crates, cars, prizes,
+    /// things on ropes and furniture that breaks. And the people.
+    /// </summary>
+    public static void Whiten(GameObject level, bool dark)
     {
-        white = dark ? ModelLibrary.Paint(ModelLibrary.ParseColor("#C4CAD6"))
+        // The white of the original levels. It shines a little by itself, which would spoil a blackout.
+        Material white = dark ? ModelLibrary.Paint(ModelLibrary.ParseColor("#C4CAD6"))
             : Resources.Load<GameObject>("Pieces/Tree_1").GetComponent<MeshRenderer>().sharedMaterial;
+
+        foreach (MeshRenderer part in level.GetComponentsInChildren<MeshRenderer>())
+        {
+            if (part.name == Rope || part.GetComponentInParent<HumanScript>() != null || part.GetComponentInParent<ShootTarget>() != null || part.GetComponentInParent<BreakableItemScript>() != null)
+                continue;
+
+            Material[] materials = new Material[part.sharedMaterials.Length];
+
+            for (int i = 0; i < materials.Length; ++i)
+                materials[i] = white;
+
+            part.sharedMaterials = materials;
+        }
     }
 
     /// <summary>Sky, fog and light of a chapter. A blackout leaves only a little of each.</summary>
-    public static void SetMood(int index)
+    public static void SetMood(int index, bool dark)
     {
-        bool dark = JobCatalog.All[index].Type == JobType.Blackout;
         Color sky = dark ? new Color(0.055f, 0.06f, 0.13f) : (Color)ModelLibrary.ParseColor(JobCatalog.ChapterOf(index).Sky);
 
         CameraManager.Instance.MainCamera.backgroundColor = sky;
@@ -227,13 +242,13 @@ public static class JobBuilder
                     room.Stash.Add(ShootTarget.Create("stash_crate", step, position, new Vector3(1f, 0.9f, 0.8f), ShootTarget.Kind.Crate, Blueprints.ForCrate));
                     break;
                 case 'C':
-                    GameObject crates = Whiten(ModelLibrary.Prop("cover_crates", step));
+                    GameObject crates = ModelLibrary.Prop("cover_crates", step);
                     crates.transform.localPosition = position;
                     crates.transform.localScale = Vector3.one * 0.85f;
                     ShootTarget.Create(crates, 5);
                     break;
                 case 'G':
-                    GameObject bags = Whiten(ModelLibrary.Prop("sandbags", step));
+                    GameObject bags = ModelLibrary.Prop("sandbags", step);
                     bags.transform.localPosition = position;
                     BoxCollider box = bags.AddComponent<BoxCollider>();
                     box.size = new Vector3(2.2f, 0.9f, 0.5f);
@@ -310,7 +325,7 @@ public static class JobBuilder
             if (others > 0)
                 return new Vector3(side * behindWall, Ground, standing.z + others * 0.4f);
 
-            KeepWhite(ModelLibrary.Prop("side_door", step)).transform.localPosition = new Vector3(side * wallAt, Ground, standing.z);
+            ModelLibrary.Prop("side_door", step).transform.localPosition = new Vector3(side * wallAt, Ground, standing.z);
             step.GetChild(step.childCount - 1).localRotation = Quaternion.Euler(0f, -side * 90f, 0f);
             return new Vector3(side * behindWall, Ground, standing.z);
         }
@@ -348,7 +363,7 @@ public static class JobBuilder
         Slab(step, new Vector3(side * (width / 2f + 9.5f), -1f, position.z), new Vector3(20f, 1f, 4.6f));
     }
 
-    // Two pieces behind the fight and two at its sides. One of them has a colour.
+    // Two pieces behind the fight and two at its sides. One of them breaks.
     private static void Decorate(Transform step, JobCatalog.Chapter chapter, int seed, Room room)
     {
         float behind = room == null ? 6.4f : 13f, beside = room == null ? 0f : 4f;
@@ -357,7 +372,7 @@ public static class JobBuilder
         for (int side = -1; side <= 1; side += 2)
         {
             string plain = chapter.Plain[(seed * 2 + side + 1) % chapter.Plain.Length];
-            string far = side == focus ? chapter.Focus[seed % chapter.Focus.Length] : "white " + plain;
+            string far = side == focus && room != null ? chapter.Focus[seed % chapter.Focus.Length] : "white " + plain;
 
             if (room == null || room.RoadSide != side)
                 Piece(step, far, new Vector3(side * 5f, Ground, behind), IsLong(far) ? 90f : 180f + side * 20f);
@@ -372,8 +387,8 @@ public static class JobBuilder
         return name.EndsWith("Car_01") || name.EndsWith("car") || name.Contains("container") || name.EndsWith("boxcar") || name.EndsWith("rails");
     }
 
-    // Names with a capital are pieces of the original levels, with their own colours. The others
-    // come from ModelLibrary, and lose their colours when "white" stands before them.
+    // Names with a capital are pieces of the original levels. The others come from ModelLibrary.
+    // With "white" before its name a piece is only scenery, and no bullet breaks it.
     internal static void Piece(Transform step, string name, Vector3 position, float turn)
     {
         bool isWhite = name.StartsWith("white ");
@@ -399,12 +414,9 @@ public static class JobBuilder
         prop.transform.localPosition = position;
         prop.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
 
-        if (isWhite)
-            Whiten(prop);
-
         int points = JobCatalog.WorthOf(name);
 
-        if (points > 0)
+        if (points > 0 && !isWhite)
             ShootTarget.Create(prop, points);
     }
 
@@ -422,37 +434,9 @@ public static class JobBuilder
         piece.transform.position += off;
     }
 
-    internal static GameObject Whiten(GameObject prop)
-    {
-        MeshRenderer renderer = prop.GetComponent<MeshRenderer>();
-        Material[] materials = new Material[renderer.sharedMaterials.Length];
-
-        for (int i = 0; i < materials.Length; ++i)
-            materials[i] = white;
-
-        renderer.sharedMaterials = materials;
-        return prop;
-    }
-
-    /// <summary>What is painted white gets the white of the level, the rest keeps its colours.</summary>
-    internal static GameObject KeepWhite(GameObject prop)
-    {
-        MeshRenderer renderer = prop.GetComponent<MeshRenderer>();
-        Material[] materials = renderer.sharedMaterials;
-
-        for (int i = 0; i < materials.Length; ++i)
-        {
-            if (materials[i] == ModelLibrary.Paint(Color.white))
-                materials[i] = white;
-        }
-
-        renderer.sharedMaterials = materials;
-        return prop;
-    }
-
     internal static void Block(Transform parent, Vector3 position, Vector3 size, bool solid)
     {
-        ModelLibrary.Box(parent, position, size, Color.white, solid).GetComponent<MeshRenderer>().sharedMaterial = white;
+        ModelLibrary.Box(parent, position, size, Color.white, solid);
     }
 
     // Its top is half a metre over its centre, like all floors in the original levels.

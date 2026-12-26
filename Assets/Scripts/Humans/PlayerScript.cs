@@ -300,7 +300,7 @@ public class PlayerScript : HumanScript
         return false;
     }
 
-    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isGolden, bool isLeft, bool isForFriend)
+    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isLeft, bool isForFriend)
     {
         // Not quite at the same time.
         if (isLeft)
@@ -320,7 +320,7 @@ public class PlayerScript : HumanScript
                 Vector2 off = shot + pellet == 0 ? Vector2.zero : Random.insideUnitCircle * gun.Spread;
                 Vector3 direction = Quaternion.LookRotation(target - muzzle) * Quaternion.Euler(off.y, off.x, 0f) * Vector3.forward;
                 BulletScript bullet = Instantiate(bulletPrefabObj, muzzle, Quaternion.identity).GetComponent<BulletScript>();
-                bullet.Load(gun, isGolden, !isForFriend && pellet == 0);
+                bullet.Load(gun, !isForFriend && pellet == 0);
                 bullet.OnMoveBullet(muzzle + direction * Vector3.Distance(target, muzzle), pellet == 0);
             }
 
@@ -328,17 +328,23 @@ public class PlayerScript : HumanScript
         }
     }
 
-    public void ShootAtTarget(Vector3 posTarget, Collider aimed, bool isGolden)
+    public void ShootAtTarget(Vector3 posTarget, Collider aimed)
     {
         posForTorsoToLook = posTarget;
         getTorsoRotation = true;
 
         HumanBodyPartScript part = aimed.GetComponent<HumanBodyPartScript>();
         bool isForFriend = part != null && part.HumanParentScript is FriendlyScript;
-        StartCoroutine(Fire(Arsenal.Current, posTarget, isGolden, false, isForFriend));
+        StartCoroutine(Fire(Arsenal.Current, posTarget, false, isForFriend));
 
         if (Arsenal.Current.Twin)
-            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), isGolden, true, isForFriend));
+            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), true, isForFriend));
+    }
+
+    /// <summary>Red paint, for a hit without one of his usual bullets.</summary>
+    public void Splash(Vector3 at)
+    {
+        Instantiate(bulletPrefabObj.GetComponent<BulletScript>().Blood, at, Quaternion.identity);
     }
 
     public override void OnHumanStopFollow()

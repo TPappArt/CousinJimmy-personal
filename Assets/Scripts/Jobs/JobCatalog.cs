@@ -22,8 +22,8 @@ public static class JobCatalog
     {
         public string Name;
         public string Sky;
-        public string[] Plain; // stands around in white
-        public string[] Focus; // one of these at every step, in colour
+        public string[] Plain; // only stands around, in white
+        public string[] Focus; // one of these at every step, breaks and has its colours
     }
 
     public const int JobsPerChapter = 5;
@@ -32,9 +32,9 @@ public static class JobCatalog
     {
         new Chapter { Name = "THE BLOCK", Sky = "#86CCFA", Plain = new[] { "building", "Tree_1", "Bench", "Lamp", "Tree_2", "Pillar" }, Focus = new[] { "car", "Bar", "Paravan" } },
         new Chapter { Name = "BAR ROW", Sky = "#F0A36B", Plain = new[] { "Couch", "building", "Pillar", "Lamp" }, Focus = new[] { "Bar", "piano", "card_table" } },
-        new Chapter { Name = "THE DOCKS", Sky = "#5FA6B5", Plain = new[] { "container", "dock_post", "barrel_stack" }, Focus = new[] { "container_red", "barrel_stack", "container" } },
+        new Chapter { Name = "THE DOCKS", Sky = "#5FA6B5", Plain = new[] { "container", "dock_post", "barrel_stack" }, Focus = new[] { "barrel_stack", "car" } },
         new Chapter { Name = "POLICE ROW", Sky = "#8E9BC9", Plain = new[] { "building", "jail_bars", "Pillar", "Lamp" }, Focus = new[] { "police_desk", "car", "Bar" } },
-        new Chapter { Name = "THE RAIL YARD", Sky = "#D98B62", Plain = new[] { "boxcar", "Lamp", "barrel_stack", "building" }, Focus = new[] { "boxcar", "barrel_stack" } },
+        new Chapter { Name = "THE RAIL YARD", Sky = "#D98B62", Plain = new[] { "boxcar", "Lamp", "barrel_stack", "building" }, Focus = new[] { "barrel_stack", "car" } },
         new Chapter { Name = "MORETTI MANSION", Sky = "#C59AD6", Plain = new[] { "column", "hedge", "Tree_2", "fountain", "Tree_1" }, Focus = new[] { "fountain", "piano", "Bar" } },
         new Chapter { Name = "THE CASINO", Sky = "#E0A85C", Plain = new[] { "column", "slot_machine", "Couch", "Pillar" }, Focus = new[] { "roulette_table", "slot_machine", "card_table" } },
         new Chapter { Name = "TONY'S PLACE", Sky = "#5C7FA8", Plain = new[] { "barrel_stack", "Pillar", "Couch", "building" }, Focus = new[] { "still", "piano", "Bar" } },

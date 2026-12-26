@@ -43,6 +43,7 @@ public class GameManager : MonoBehaviour
     private const float lagPerWeight = 0.06f;   // seconds the crosshair trails behind
     private const float swayAnyway = 10f, swayPerWeight = 7f; // canvas units
     private const float kick = 14f;
+    private const float aboveHead = 3.3f;       // metres
     private static readonly Color coolColor = new Color(0.45f, 0.45f, 0.45f, 0.8f);
     private Color ringColor;
     private const float fastestAim = 1400f;     // canvas units a second, divided by the weight
@@ -64,8 +65,7 @@ public class GameManager : MonoBehaviour
     private int stashSmashed, stashCount;
     private int dodges;
     private bool hasWarned;
-    private Image[] streakDots;
-    private bool knowsGold, wasOnFriend;
+    private bool wasOnFriend;
     private int fights, pigeonAt; // the pigeon comes to this fight, 0: not today
 
     /// <summary>Which job of JobCatalog is up.</summary>
@@ -112,6 +112,7 @@ public class GameManager : MonoBehaviour
         JobStats.Reset();
         FailReason = "They got you first!";
         PickJob(JobCatalog.Next());
+        SniperCatalog.Refresh();
 
         helpFingerObj.gameObject.SetActive(true);
     }
@@ -131,6 +132,7 @@ public class GameManager : MonoBehaviour
         else
             level = JobBuilder.Build(index);
 
+        JobBuilder.Whiten(level, job.Type == JobType.Blackout);
         level.GetComponent<LevelInfoScript>().RequestForLevelInfo();
     }
 
@@ -142,7 +144,8 @@ public class GameManager : MonoBehaviour
 
     private void Fire()
     {
-        playerScript.ShootAtTarget(shootHit.point, shootHit.collider, JobStats.Pull());
+        ++JobStats.Shots;
+        playerScript.ShootAtTarget(shootHit.point, shootHit.collider);
         Thrown thrown = shootHit.collider.GetComponent<Thrown>();
 
         if (thrown != null)
@@ -161,7 +164,6 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         coolsFor = Mathf.Max(0f, coolsFor - Time.unscaledDeltaTime);
-        ShowStreak();
 
         if (!canShoot || GameOver)
         {
@@ -239,40 +241,8 @@ public class GameManager : MonoBehaviour
         }
 
         // While the gun cools down the ring runs empty in grey.
-        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : JobStats.IsGoldenNext ? BarUi.Gold : ringColor;
+        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : ringColor;
         aimArrowLoadImage.fillAmount = coolsFor > 0f ? coolsFor / Arsenal.Current.Cooldown : loadValueArrow;
-    }
-
-    // Five dots under the crosshair fill up with every pull that hits. Then the next one is golden.
-    private void ShowStreak()
-    {
-        const float apart = 17f, dot = 12f, below = -66f;
-
-        if (Hud == null)
-            return;
-
-        JobStats.CheckMiss();
-
-        if (streakDots == null)
-        {
-            streakDots = new Image[JobStats.ForGold];
-
-            for (int i = 0; i < streakDots.Length; ++i)
-            {
-                BarUi.Disc(aimArrow, Vector2.one * 0.5f, new Vector2((i - (streakDots.Length - 1) * 0.5f) * apart, below), dot + 4f, BarUi.Dark).raycastTarget = false;
-                streakDots[i] = BarUi.Disc(aimArrow, Vector2.one * 0.5f, new Vector2((i - (streakDots.Length - 1) * 0.5f) * apart, below), dot, BarUi.White);
-                streakDots[i].raycastTarget = false;
-            }
-        }
-
-        for (int i = 0; i < streakDots.Length; ++i)
-            streakDots[i].color = i < JobStats.Streak ? BarUi.Gold : new Color(1f, 1f, 1f, 0.25f);
-
-        if (!JobStats.IsGoldenNext || knowsGold)
-            return;
-
-        knowsGold = true;
-        Hud.ShowGoal("Five hits in a row!\nA golden bullet!");
     }
 
     // Nobody holds a gun quite still. The crosshair drifts slowly, up and down like breathing and
@@ -309,8 +279,7 @@ public class GameManager : MonoBehaviour
             return;
 
         ++dodges;
-        Blueprints.Earn(Blueprints.ForDodge);
-        ShowPoints();
+        Reward(playerScript.transform.position + Vector3.up * 3f, Blueprints.ForDodge, 0);
         Hud.ShowGoal("That was close!\nYour only dodge is gone.");
 
         // Everybody else is surprised, so he has a moment to shoot back.
@@ -479,7 +448,7 @@ public class GameManager : MonoBehaviour
     public void OnStartGame()
     {
         CameraManager.Instance.OnStartGameCamera();
-        JobBuilder.SetMood(JobIndex);
+        JobBuilder.SetMood(JobIndex, JobCatalog.All[JobIndex].Type == JobType.Blackout);
         Hud = JobHud.Create();
         Hud.ShowGoal(JobCatalog.Goal(JobCatalog.All[JobIndex].Type));
 
@@ -497,11 +466,34 @@ public class GameManager : MonoBehaviour
         Outfits.StartJob();
         HidePrize(ShootTarget.Kind.Blueprint, Blueprints.OnMap());
         HidePrize(ShootTarget.Kind.Suitcase, Outfits.OnMap());
-        ShowPoints();
         OnPlayerFollowEntryPath();
 
         //FacebookManager.Instance.LogLevelStartEvent(DataManager.Instance.CurrentGlobalData.LevelIndex + 1);
         GameAnalyticsManager.Instance.LogLevelEvent(GameAnalyticsSDK.GAProgressionStatus.Start, JobIndex + 1);
+    }
+
+    /// <summary>Up on a roof instead. The mission does everything until it is won or lost.</summary>
+    public void OnStartSniper()
+    {
+        SniperCatalog.Contract contract = SniperCatalog.All[SniperCatalog.Now];
+        Destroy(level);
+        JobBuilder.SetMood(contract.After - 1, false);
+        Hud = JobHud.Create();
+        Blueprints.StartJob();
+        Outfits.StartJob();
+        SniperMission.Begin(SniperCatalog.Now);
+    }
+
+    public void OnSniperWon(int contract, int stars)
+    {
+        bool isFirst = SniperCatalog.Finish(contract, stars);
+        JobStats.Stars = stars;
+        gatheredCurrency += SniperCatalog.All[contract].Cash / (isFirst ? 1 : 3) + JobStats.Headshots * 5;
+        Hud.Finish(stars);
+        Preview.Report("sniper " + (contract + 1) + " won, stars " + stars + ", cash " + gatheredCurrency + ", shots " + JobStats.Shots + ", hits " + JobStats.Hits + ", kills " + JobStats.Kills + ", headshots " + JobStats.Headshots);
+        Blueprints.EndJob(false);
+        GameUiManager.Instance.OnGameWon(gatheredCurrency);
+        DataManager.Instance.SaveGlobalData();
     }
 
     private void OnPlayerFollowEntryPath()
@@ -601,17 +593,28 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void ShowPoints()
+    /// <summary>
+    /// Points for the blueprints and cash. A small "+20" goes up where Jimmy earned it, or the
+    /// cash when he works on no blueprint.
+    /// </summary>
+    public void Reward(Vector3 where, int points, int cash)
     {
-        if (Hud != null)
-            Hud.ShowPoints(Blueprints.IsAnyCollecting ? Blueprints.Earned : -1);
+        Blueprints.Earn(points);
+        gatheredCurrency += cash;
+
+        if (Hud == null || GameOver)
+            return;
+
+        if (Blueprints.IsAnyCollecting)
+            Hud.ShowGain(where, "+" + points);
+        else if (cash > 0)
+            Hud.ShowGain(where, "+$" + cash);
     }
 
     /// <summary>Somebody had to jump out of the way.</summary>
-    public void OnEnemyDodged()
+    public void OnEnemyDodged(EnemyScript enemy)
     {
-        Blueprints.Earn(Blueprints.ForDodge);
-        ShowPoints();
+        Reward(enemy.transform.position + Vector3.up * aboveHead, Blueprints.ForDodge, 0);
     }
 
     public void OnTargetBroken(ShootTarget target)
@@ -637,9 +640,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        Blueprints.Earn(target.Points);
-        ShowPoints();
-        gatheredCurrency += target.Is == ShootTarget.Kind.Crate ? 15 : 5;
+        Reward(target.transform.position + Vector3.up, target.Points, target.Is == ShootTarget.Kind.Crate ? 15 : 5);
 
         if (target.Is != ShootTarget.Kind.Crate)
             return;
@@ -693,10 +694,13 @@ public class GameManager : MonoBehaviour
         MMVibrationManager.ContinuousHaptic(0.5f, 0.5f, 0.5f, HapticTypes.MediumImpact);
 #endif
         GameOver = true;
-        Preview.Report("job " + (JobIndex + 1) + " lost, dodges " + dodges + ", kills " + JobStats.Kills + ", " + FailReason);
+        Preview.Report((SniperCatalog.Now >= 0 ? "sniper " + (SniperCatalog.Now + 1) : "job " + (JobIndex + 1)) + " lost, dodges " + dodges + ", kills " + JobStats.Kills + ", " + FailReason);
         Hud.Finish(0);
         Blueprints.EndJob(false);
-        EmptyGlass();
+
+        // Up on the roof there was no time for a drink.
+        if (SniperCatalog.Now < 0)
+            EmptyGlass();
 
         helpFingerObj.alpha = 0f;
         aimArrow.gameObject.SetActive(false);
@@ -830,9 +834,7 @@ public class GameManager : MonoBehaviour
                 CallBackup();
         }
 
-        gatheredCurrency += enemy.IsBoss ? 60 : 10;
-        Blueprints.Earn(enemy.Points);
-        ShowPoints();
+        Reward(enemy.transform.position + Vector3.up * aboveHead, enemy.Points + (enemy.HitInTheHead ? Blueprints.ForHeadshot : 0), enemy.IsBoss ? 60 : 10);
         ++JobStats.Kills;
 
         ++enemyKillCount;

@@ -154,6 +154,12 @@ public class Hideout : MonoBehaviour
         DataManager.GlobalData data = DataManager.Instance.CurrentGlobalData;
         int job = GameManager.Instance.JobIndex;
 
+        if (SniperCatalog.Now >= 0)
+        {
+            StoryCard.Show(SniperCatalog.All[SniperCatalog.Now].Card, StartJob);
+            return;
+        }
+
         if (job < data.StoryRead)
         {
             StartJob();
@@ -191,7 +197,14 @@ public class Hideout : MonoBehaviour
         JobCatalog.Job job = JobCatalog.All[index];
         jobTitle.text = "JOB " + (index + 1) + ": " + job.Name.ToUpperInvariant();
         jobNote.text = JobCatalog.Title(job.Type) + "  -  " + JobCatalog.Goal(job.Type);
-        drinkNote.text = Arsenal.Current.Name + (Drinks.Current == Drinks.None ? "" : " and one " + Drinks.All[Drinks.Current].Name);
+
+        if (SniperCatalog.Now >= 0)
+        {
+            jobTitle.text = SniperCatalog.All[SniperCatalog.Now].Name.ToUpperInvariant();
+            jobNote.text = SniperCatalog.Goal(SniperCatalog.All[SniperCatalog.Now]);
+        }
+
+        drinkNote.text = SniperCatalog.Now >= 0 ? "The next job on the board can wait, or pick it under JOBS." : Arsenal.Current.Name + (Drinks.Current == Drinks.None ? "" : " and one " + Drinks.All[Drinks.Current].Name);
         ShowDecor();
         newBlueprint.SetActive(Blueprints.IsOneWaiting);
         GameUiManager.Instance.ShowSavedCurrency();

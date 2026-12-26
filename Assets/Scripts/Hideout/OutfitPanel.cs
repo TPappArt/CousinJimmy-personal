@@ -3,24 +3,29 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The wardrobe. Jimmy stands in front of the camera and tries on whole outfits, or puts his own
-/// mix together from hat to shoes.
+/// The wardrobe. Jimmy stands above a list with pictures, like in the shop of the original game.
+/// A tap puts something on him, whole outfits or single pieces from hat to shoes. What is not his
+/// yet he only tries on.
 /// </summary>
 public class OutfitPanel : MonoBehaviour
 {
-    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f);
-    private static readonly string[] partNames = { "HAT", "EYES", "BEARD", "TOP", "PANTS", "SHOES" };
+    private const float cardHeight = 476f, cell = 116f, apart = 122f;
+    private const int columns = 4;
 
-    private RectTransform card;
+    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+    private static readonly string[] partNames = { "HAT", "EYES", "BEARD", "TOP", "PANTS", "SHOES" };
+    private static readonly Color paper = new Color(0.95f, 0.89f, 0.76f);
+
+    private RectTransform card, list;
     private TextMeshProUGUI count;
     private HumanItemsManagementHolder jimmy;
-    private int index;
+    private ClothesPhotos photos;
+    private float scrolled;
 
-    // The mixing tab: the part that the arrows change, and the piece that is tried on.
     private bool mixes;
+    private int outfit; // the one that he has on or tries on
     private Wardrobe.Part part;
-    private List<Wardrobe.Piece> pieces;
-    private int piece;
+    private Wardrobe.Piece piece;
 
     public static void Open()
     {
@@ -30,39 +35,25 @@ public class OutfitPanel : MonoBehaviour
     private void Build()
     {
         jimmy = GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>();
-        index = Outfits.Current;
+        photos = ClothesPhotos.Create();
+        outfit = Outfits.Current;
 
         RectTransform head = BarUi.Box(transform, new Vector2(0f, 1f), new Vector2(158f, -56f), new Vector2(280f, 76f), BarUi.Dark).rectTransform;
         BarUi.Text(head, middle, new Vector2(0f, 12f), new Vector2(260f, 40f), 32f, BarUi.White, "WARDROBE");
         count = BarUi.Text(head, middle, new Vector2(0f, -21f), new Vector2(260f, 24f), 17f, BarUi.White, "");
         BarUi.Button(transform, new Vector2(1f, 1f), new Vector2(-48f, -138f), new Vector2(64f, 64f), BarUi.Red, "X", 26f, Close);
-        BarUi.Button(transform, left, new Vector2(48f, 20f), new Vector2(68f, 96f), BarUi.Red, "<", 38f, () => Turn(-1));
-        BarUi.Button(transform, right, new Vector2(-48f, 20f), new Vector2(68f, 96f), BarUi.Red, ">", 38f, () => Turn(1));
-        card = BarUi.Box(transform, bottom, new Vector2(0f, 146f), new Vector2(500f, 276f), BarUi.Dark).rectTransform;
-        Fill();
-    }
-
-    private void Turn(int by)
-    {
-        if (mixes)
-        {
-            piece = (piece + by + pieces.Count) % pieces.Count;
-            TryOn();
-        }
-        else
-        {
-            index = (index + by + Outfits.All.Length) % Outfits.All.Length;
-            jimmy.ShowOutfit(index);
-        }
-
+        card = BarUi.Box(transform, bottom, new Vector2(0f, cardHeight / 2f + 8f), new Vector2(524f, cardHeight), BarUi.Dark).rectTransform;
         Fill();
     }
 
     private void Fill()
     {
+        if (list != null)
+            scrolled = list.anchoredPosition.y;
+
         BarUi.Clear(card);
-        BarUi.Button(card, top, new Vector2(-122f, -34f), new Vector2(232f, 50f), mixes ? BarUi.Wood : BarUi.Green, "OUTFITS", 22f, () => Show(false));
-        BarUi.Button(card, top, new Vector2(122f, -34f), new Vector2(232f, 50f), mixes ? BarUi.Green : BarUi.Wood, "MIX", 22f, () => Show(true));
+        BarUi.Button(card, top, new Vector2(-126f, -32f), new Vector2(240f, 46f), mixes ? BarUi.Wood : BarUi.Green, "OUTFITS", 22f, () => Show(false));
+        BarUi.Button(card, top, new Vector2(126f, -32f), new Vector2(240f, 46f), mixes ? BarUi.Green : BarUi.Wood, "MIX", 22f, () => Show(true));
 
         if (mixes)
             FillMix();
@@ -76,6 +67,8 @@ public class OutfitPanel : MonoBehaviour
             return;
 
         mixes = mixing;
+        list = null;
+        scrolled = 0f;
 
         if (mixes)
         {
@@ -83,9 +76,50 @@ public class OutfitPanel : MonoBehaviour
             return;
         }
 
-        index = Outfits.Current;
-        jimmy.ShowOutfit(index);
+        outfit = Outfits.Current;
+        jimmy.ShowOutfit(outfit);
+        photos.Forget(0);
         Fill();
+    }
+
+    // The window for the pictures, between the buttons above and the name below.
+    private void MakeList(float from, int items)
+    {
+        const float foot = 84f;
+        float height = cardHeight - from - foot;
+        list = BarUi.Scroll(card, top, new Vector2(0f, -from - height / 2f), new Vector2(columns * apart + 8f, height), Mathf.Ceil(items / (float)columns) * apart);
+        list.anchoredPosition = new Vector2(0f, Mathf.Clamp(scrolled, 0f, list.sizeDelta.y - height));
+    }
+
+    private void Cell(int place, Texture picture, bool isChosen, bool isHis, string tag, UnityEngine.Events.UnityAction onClick)
+    {
+        Vector2 at = new Vector2((place % columns - (columns - 1) * 0.5f) * apart, -(place / columns + 0.5f) * apart);
+
+        if (isChosen)
+            BarUi.Box(list, top, at, Vector2.one * (cell + 4f), BarUi.Red).raycastTarget = false;
+
+        UnityEngine.UI.Button button = BarUi.Button(list, top, at, Vector2.one * (cell - 6f), isHis ? paper : new Color(0.62f, 0.57f, 0.5f), "", 10f, onClick);
+        BarUi.Photo(button.transform, middle, Vector2.zero, Vector2.one * (cell - 18f), picture).color = isHis ? Color.white : new Color(0.8f, 0.8f, 0.8f);
+
+        if (tag == null)
+            return;
+
+        RectTransform label = BarUi.Box(button.transform, bottom, new Vector2(0f, 13f), new Vector2(cell - 22f, 24f), tag == "ON" ? BarUi.Green : BarUi.Dark).rectTransform;
+        label.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
+        BarUi.Text(label, middle, Vector2.zero, new Vector2(cell - 30f, 21f), 17f, BarUi.White, tag);
+    }
+
+    // What the chosen one is called, and on the right what can be done with it.
+    private void Foot(string name, string note)
+    {
+        TextMeshProUGUI title = BarUi.Text(card, bottom, new Vector2(-104f, 56f), new Vector2(290f, 30f), 23f, BarUi.White, name);
+        TextMeshProUGUI words = BarUi.Text(card, bottom, new Vector2(-104f, 26f), new Vector2(290f, 32f), 15f, BarUi.White, note);
+        title.alignment = words.alignment = TextAlignmentOptions.Left;
+    }
+
+    private void FootButton(string label, bool isOn, UnityEngine.Events.UnityAction onClick)
+    {
+        BarUi.Button(card, bottom, new Vector2(152f, 42f), new Vector2(196f, 58f), isOn ? BarUi.Red : BarUi.Grey, label, 23f, onClick);
     }
 
     private void FillOutfits()
@@ -96,26 +130,56 @@ public class OutfitPanel : MonoBehaviour
             owned += Outfits.Owns(i) ? 1 : 0;
 
         count.text = owned + " OF " + (Outfits.All.Length - 1) + " OUTFITS";
-        Outfits.Outfit outfit = Outfits.All[index];
-        bool isHis = Outfits.Owns(index), isOn = index == Outfits.Current;
-        BarUi.Text(card, top, new Vector2(0f, -88f), new Vector2(460f, 42f), 31f, BarUi.White, outfit.Name);
-        BarUi.Text(card, top, new Vector2(0f, -128f), new Vector2(460f, 40f), 19f, BarUi.White, isHis && index > 0 ? "It is yours. Mix it with anything you like." : Outfits.How(index));
-        Vector2 size = new Vector2(224f, 66f), one = new Vector2(-119f, 56f), two = new Vector2(119f, 56f);
+        MakeList(66f, Outfits.All.Length);
 
-        if (isOn)
-            BarUi.Text(card, bottom, one, size, 25f, BarUi.White, "WEARING IT");
-        else if (isHis)
-            BarUi.Button(card, bottom, one, size, BarUi.Red, "WEAR IT", 27f, Wear);
-        else if (outfit.Way == Outfits.Way.Cash)
+        for (int i = 0; i < Outfits.All.Length; ++i)
         {
-            BarUi.Button(card, bottom, new Vector2(0f, 60f), new Vector2(280f, 62f), CanPay(outfit.Need) ? BarUi.Red : BarUi.Grey, "BUY FOR $" + outfit.Need, 25f, Buy);
-            ShowCash();
+            int index = i;
+            bool isHis = Outfits.Owns(i);
+            string tag = i == Outfits.Current ? "ON" : isHis ? null : Outfits.All[i].Way == Outfits.Way.Cash ? "$" + Outfits.All[i].Need : "LOCKED";
+            Cell(i, photos.Of(i), i == outfit, isHis, tag, () => PickOutfit(index));
+        }
+
+        Outfits.Outfit now = Outfits.All[outfit];
+        bool owns = Outfits.Owns(outfit);
+        Foot(now.Name, owns ? "It is yours." : Outfits.How(outfit));
+
+        if (owns)
+            FootButton("MIX IT", true, MixIt);
+        else if (now.Way == Outfits.Way.Cash)
+            FootButton("BUY  $" + now.Need, CanPay(now.Need), Buy);
+    }
+
+    private void PickOutfit(int index)
+    {
+        outfit = index;
+
+        if (Outfits.Owns(index))
+        {
+            jimmy.WearOutfit(index);
+            DataManager.Instance.SaveGlobalData();
         }
         else
-            BarUi.Text(card, bottom, new Vector2(0f, 56f), new Vector2(280f, 66f), 25f, BarUi.White, "NOT YOURS YET");
+        {
+            jimmy.ShowOutfit(index);
+        }
 
-        if (isHis)
-            BarUi.Button(card, bottom, two, size, BarUi.Wood, "MIX IT", 25f, MixIt);
+        Fill();
+    }
+
+    private void Buy()
+    {
+        if (Outfits.Buy(outfit))
+            PickOutfit(outfit);
+    }
+
+    // Goes on from this outfit.
+    private void MixIt()
+    {
+        if (outfit > 0)
+            Wardrobe.Pick(Wardrobe.Of(outfit));
+
+        Show(true);
     }
 
     private void FillMix()
@@ -123,26 +187,26 @@ public class OutfitPanel : MonoBehaviour
         for (int i = 0; i < partNames.Length; ++i)
         {
             Wardrobe.Part which = (Wardrobe.Part)i;
-            BarUi.Button(card, top, new Vector2((i - 2.5f) * 80f, -86f), new Vector2(75f, 42f), which == part ? BarUi.Red : BarUi.Wood, partNames[i], 16f, () => Choose(which));
+            BarUi.Button(card, top, new Vector2((i - 2.5f) * 84f, -84f), new Vector2(79f, 42f), which == part ? BarUi.Red : BarUi.Wood, partNames[i], 17f, () => Choose(which));
         }
 
-        Wardrobe.Piece now = pieces[piece];
-        count.text = partNames[(int)part] + " " + (piece + 1) + " OF " + pieces.Count;
-        BarUi.Text(card, top, new Vector2(0f, -140f), new Vector2(460f, 44f), 30f, BarUi.White, now.Name);
+        List<Wardrobe.Piece> pieces = Wardrobe.For(part);
+        string worn = Wardrobe.Mix[(int)part].Id;
+        count.text = pieces.Count + (part == Wardrobe.Part.Pants || part == Wardrobe.Part.Shoes ? " PAIRS" : " PIECES");
+        MakeList(114f, pieces.Count);
 
-        if (Wardrobe.Owns(now))
+        for (int i = 0; i < pieces.Count; ++i)
         {
-            BarUi.Text(card, bottom, new Vector2(0f, 56f), new Vector2(440f, 50f), 21f, BarUi.White, "WEARING IT");
-            return;
+            Wardrobe.Piece one = pieces[i];
+            bool isHis = Wardrobe.Owns(one);
+            Cell(i, photos.Of(one), one.Id == piece.Id, isHis, one.Id == worn ? "ON" : isHis ? null : "$" + one.Price, () => TryOn(one));
         }
 
-        BarUi.Button(card, bottom, new Vector2(0f, 60f), new Vector2(280f, 62f), CanPay(now.Price) ? BarUi.Red : BarUi.Grey, "BUY FOR $" + now.Price, 25f, BuyPiece);
-        ShowCash();
-    }
+        bool owns = Wardrobe.Owns(piece);
+        Foot(piece.Name, owns ? "He has it on. Tap another one to change." : "Only trying it on. You have $" + DataManager.Instance.CurrentGlobalData.Currency + ".");
 
-    private void ShowCash()
-    {
-        BarUi.Text(card, bottom, new Vector2(0f, 14f), new Vector2(400f, 20f), 15f, BarUi.White, "You have $" + DataManager.Instance.CurrentGlobalData.Currency + ".");
+        if (!owns)
+            FootButton("BUY  $" + piece.Price, CanPay(piece.Price), BuyPiece);
     }
 
     private static bool CanPay(int price)
@@ -154,65 +218,42 @@ public class OutfitPanel : MonoBehaviour
     private void Choose(Wardrobe.Part which)
     {
         part = which;
-        pieces = Wardrobe.For(part);
-        string worn = Wardrobe.Mix[(int)part].Id;
-        piece = Mathf.Max(0, pieces.FindIndex(a => a.Id == worn));
-        TryOn();
-        Fill();
+        list = null;
+        scrolled = 0f;
+        TryOn(Wardrobe.Mix[(int)part]);
     }
 
     // What is his stays on at once, the rest is only to look at.
-    private void TryOn()
+    private void TryOn(Wardrobe.Piece wanted)
     {
-        if (Wardrobe.Owns(pieces[piece]))
+        piece = wanted;
+
+        if (Wardrobe.Owns(piece))
         {
-            Wardrobe.Pick(pieces[piece]);
+            Wardrobe.Pick(piece);
             jimmy.WearOutfit(0);
             DataManager.Instance.SaveGlobalData();
-            return;
+        }
+        else
+        {
+            Wardrobe.Piece[] mix = Wardrobe.Mix;
+            mix[(int)part] = piece;
+            jimmy.ShowPieces(mix);
         }
 
-        Wardrobe.Piece[] mix = Wardrobe.Mix;
-        mix[(int)part] = pieces[piece];
-        jimmy.ShowPieces(mix);
+        Fill();
     }
 
     private void BuyPiece()
     {
-        Wardrobe.Piece wanted = pieces[piece];
-
-        if (!Wardrobe.Buy(wanted))
-            return;
-
-        Wardrobe.Pick(wanted);
-        Choose(part);
-    }
-
-    private void Wear()
-    {
-        jimmy.WearOutfit(index);
-        DataManager.Instance.SaveGlobalData();
-        Fill();
-    }
-
-    private void Buy()
-    {
-        if (Outfits.Buy(index))
-            Wear();
-    }
-
-    // Goes on from this outfit.
-    private void MixIt()
-    {
-        if (index > 0)
-            Wardrobe.Pick(Wardrobe.Of(index));
-
-        Show(true);
+        if (Wardrobe.Buy(piece))
+            TryOn(piece);
     }
 
     private void Close()
     {
         jimmy.ShowOutfit(Outfits.Current);
+        Destroy(photos.gameObject);
         Destroy(gameObject);
         GameUiManager.Instance.CloseClothes();
     }

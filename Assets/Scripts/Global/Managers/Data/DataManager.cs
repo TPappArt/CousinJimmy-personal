@@ -58,6 +58,7 @@ public class DataManager : MonoBehaviour
         public int[] Decor = new int[0];            // 1: his, 2: and in the bar
         public int[] Skins = new int[0];            // 1: his
         public int[] GunSkins = new int[0];         // which skin a gun has, 0: none
+        public int[] SniperStars = new int[0];      // of the contracts in SniperCatalog, 0: not done
         public int IntroSeen = 0;
         public int StoryRead = 0;                   // jobs whose story card was read
     }
@@ -118,6 +119,7 @@ public class DataManager : MonoBehaviour
         Array.Resize(ref CurrentGlobalData.Decor, Decor.All.Length);
         Array.Resize(ref CurrentGlobalData.Skins, Skins.All.Length);
         Array.Resize(ref CurrentGlobalData.GunSkins, Arsenal.All.Length);
+        Array.Resize(ref CurrentGlobalData.SniperStars, SniperCatalog.All.Length);
         Outfits.HandOut(CurrentGlobalData, null);
         Blueprints.Upgrade(CurrentGlobalData);
     }

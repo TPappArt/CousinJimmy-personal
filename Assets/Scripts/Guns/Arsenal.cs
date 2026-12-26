@@ -56,6 +56,9 @@ public static class Arsenal
         new Gun { Name = "TWIN TOMMYS", Note = "Six shots a pull, both hands full.", Points = 3600, Hold = 1, Weight = 3.4f, Cooldown = 1.1f, AimTime = 0.6f, Burst = 3, Spread = 1.4f, Twin = true }
     };
 
+    /// <summary>Only for the sniper jobs. How it shoots is in SniperRifle.</summary>
+    public static readonly Gun Sniper = new Gun { Name = "THE LONG ONE", Model = "gun_sniper", Hold = 1 };
+
     public static Gun Current
     {
         get { return All[Mathf.Clamp(DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0), 0, All.Length - 1)]; }

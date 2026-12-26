@@ -88,6 +88,35 @@ public class BarUi
         return image;
     }
 
+    /// <summary>For a picture that the game takes itself.</summary>
+    public static RawImage Photo(Transform parent, Vector2 anchor, Vector2 position, Vector2 size, Texture texture)
+    {
+        RawImage image = new GameObject("Photo", typeof(RectTransform)).AddComponent<RawImage>();
+        image.texture = texture;
+        image.raycastTarget = false;
+        Place(image.rectTransform, parent, anchor, position, size);
+        return image;
+    }
+
+    /// <summary>A window on something longer, which a finger or the wheel moves. Returns the inside, which hangs from its top.</summary>
+    public static RectTransform Scroll(Transform parent, Vector2 anchor, Vector2 position, Vector2 size, float length)
+    {
+        Image window = Fill(parent, Color.clear);
+        window.name = "Scroll";
+        Place(window.rectTransform, parent, anchor, position, size);
+        window.gameObject.AddComponent<RectMask2D>();
+        RectTransform inside = new GameObject("Inside", typeof(RectTransform)).GetComponent<RectTransform>();
+        Place(inside, window.transform, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(size.x, Mathf.Max(length, size.y)));
+        inside.pivot = new Vector2(0.5f, 1f);
+        inside.anchoredPosition = Vector2.zero;
+        ScrollRect scroll = window.gameObject.AddComponent<ScrollRect>();
+        scroll.content = inside;
+        scroll.viewport = window.rectTransform;
+        scroll.horizontal = false;
+        scroll.scrollSensitivity = 30f;
+        return inside;
+    }
+
     public static TextMeshProUGUI Text(Transform parent, Vector2 anchor, Vector2 position, Vector2 size, float fontSize, Color color, string content)
     {
         TextMeshProUGUI text = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();

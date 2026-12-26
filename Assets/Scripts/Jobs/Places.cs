@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// The steps that are more than a platform: a park with a statue, the opera, a station. A room
 /// in JobCatalog starts with "@" and the name of its place. The big models are made by
-/// Tools/Models/places.py, in white except for a few pieces.
+/// Tools/Models/places.py. JobBuilder paints them white in the end.
 /// </summary>
 public class Places
 {
@@ -63,7 +63,7 @@ public class Places
 
     private static GameObject Put(Transform step, string model, float x, float z, float turn = 0f)
     {
-        GameObject prop = JobBuilder.KeepWhite(ModelLibrary.Prop(model, step));
+        GameObject prop = ModelLibrary.Prop(model, step);
         prop.transform.localPosition = new Vector3(x, JobBuilder.Ground, z);
         prop.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
         return prop;
@@ -96,19 +96,13 @@ public class Places
     private static void Street(Transform step, float side, float turn)
     {
         const float middle = 11.6f, half = 2.5f;
-        Color32 grey = new Color32(176, 183, 197, 255);
-        GameObject road = ModelLibrary.Box(step, new Vector3(0f, JobBuilder.Ground - 0.02f, middle), new Vector3(16.8f, 0.05f, half * 2f), grey, false);
-        road.name = "Road";
 
-        for (int i = -4; i <= 4; ++i)
+        // Kerbs, and nothing where Jimmy crosses it.
+        for (int s = -1; s <= 1; s += 2)
         {
-            if (i != 0)
-                JobBuilder.Block(step, new Vector3(i * 1.9f, JobBuilder.Ground, middle), new Vector3(1f, 0.05f, 0.16f), false);
+            for (int end = -1; end <= 1; end += 2)
+                JobBuilder.Block(step, new Vector3(s * 5f, JobBuilder.Ground, middle + end * half), new Vector3(6.8f, 0.14f, 0.3f), false);
         }
-
-        // Where Jimmy crosses it.
-        for (int i = -2; i <= 2; ++i)
-            JobBuilder.Block(step, new Vector3(0f, JobBuilder.Ground + 0.01f, middle + i * 0.95f), new Vector3(2.6f, 0.05f, 0.5f), false);
 
         for (int s = -1; s <= 1; s += 2)
         {
@@ -118,12 +112,11 @@ public class Places
             JobBuilder.Piece(step, "white street_lamp", new Vector3(s * 7.4f, JobBuilder.Ground, 3f), 0f);
 
             for (int i = 0; i < 6; ++i)
-                ModelLibrary.Box(step, new Vector3(s * 5.6f + (i % 3 - 1) * 1.5f, JobBuilder.Ground + 3.4f + i / 3 * 1.8f, 14.97f), new Vector3(0.8f, 1.1f, 0.08f), i == (s == side ? 1 : 5) ? new Color32(255, 200, 90, 255) : new Color32(196, 208, 226, 255), false);
+                JobBuilder.Block(step, new Vector3(s * 5.6f + (i % 3 - 1) * 1.5f, JobBuilder.Ground + 3.4f + i / 3 * 1.8f, 14.9f), new Vector3(0.8f, 1.1f, 0.3f), false);
         }
 
-        // One shop has an awning in red, that is all the colour there is.
-        ModelLibrary.Box(step, new Vector3(side * 5.6f, JobBuilder.Ground + 2.45f, 14.6f), new Vector3(4.4f, 0.16f, 1.4f), new Color32(194, 50, 58, 255), false);
-        ModelLibrary.Box(step, new Vector3(side * 5.6f, JobBuilder.Ground, 14.98f), new Vector3(1.2f, 2.3f, 0.08f), new Color32(94, 55, 34, 255), false);
+        JobBuilder.Block(step, new Vector3(side * 5.6f, JobBuilder.Ground + 2.45f, 14.6f), new Vector3(4.4f, 0.16f, 1.4f), false);
+        JobBuilder.Block(step, new Vector3(side * 5.6f, JobBuilder.Ground, 14.9f), new Vector3(1.2f, 2.3f, 0.3f), false);
     }
 
     // Out through the hangar, past a plane that somebody will miss.
@@ -139,12 +132,8 @@ public class Places
         for (int s = -1; s <= 1; s += 2)
         {
             for (int i = 0; i < 5; ++i)
-                ModelLibrary.Box(step, new Vector3(s * 3.4f, JobBuilder.Ground, -2.4f + i * 3.6f), new Vector3(0.22f, 0.16f, 0.22f), new Color32(255, 200, 90, 255), false);
+                JobBuilder.Block(step, new Vector3(s * 3.4f, JobBuilder.Ground, -2.4f + i * 3.6f), new Vector3(0.22f, 0.16f, 0.22f), false);
         }
-
-        // The middle line of the runway.
-        for (int i = 0; i < 6; ++i)
-            ModelLibrary.Box(step, new Vector3(0f, JobBuilder.Ground - 0.02f, -2.6f + i * 3.2f), new Vector3(0.3f, 0.05f, 1.7f), new Color32(176, 183, 197, 255), false);
     }
 
     // The wheel stands where the way turns away from, and keeps turning.
@@ -166,12 +155,10 @@ public class Places
         }
 
         // Flags across the way.
-        Color32[] colors = { new Color32(201, 34, 47, 255), new Color32(242, 182, 50, 255), new Color32(63, 111, 181, 255) };
-
         for (int i = 0; i < 15; ++i)
         {
             float x = i - 7f;
-            GameObject flag = ModelLibrary.Box(step, new Vector3(x, 4.6f + x * x * 0.03f, 15.4f), new Vector3(0.42f, 0.42f, 0.04f), colors[i % colors.Length], false);
+            GameObject flag = ModelLibrary.Box(step, new Vector3(x, 4.6f + x * x * 0.03f, 15.4f), new Vector3(0.42f, 0.42f, 0.04f), Color.white, false);
             flag.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
         }
 
@@ -201,7 +188,7 @@ public class Places
                 JobBuilder.Piece(step, "white dock_post", new Vector3(s * 7.8f, JobBuilder.Ground, 1f + i * 4f), 0f);
         }
 
-        JobBuilder.Piece(step, "container_red", new Vector3(turn * 5.2f, JobBuilder.Ground, 13f), 90f);
+        JobBuilder.Piece(step, "container", new Vector3(turn * 5.2f, JobBuilder.Ground, 13f), 90f);
         JobBuilder.Piece(step, "white barrel_stack", new Vector3(-6.6f, JobBuilder.Ground, 6f), 90f);
     }
 

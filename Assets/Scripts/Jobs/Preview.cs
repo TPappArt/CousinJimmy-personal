@@ -9,6 +9,7 @@ using UnityEngine;
 /// &amp;outfit=6 puts on an outfit, &amp;case=1 puts a suitcase into the job.
 /// &amp;rich=1 fills the purse and the bar, with &amp;skin=4 the gun is painted too.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
+/// &amp;sniper=2 opens the second sniper job instead of one of the board, with auto and slow as well.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
 public static class Preview
@@ -98,7 +99,7 @@ public static class Preview
         if (chosen != aimedAt)
         {
             aimedAt = chosen;
-            thinksUntil = Time.unscaledTime + Read("slow") * 0.1f;
+            thinksUntil = Time.unscaledTime + Slow;
         }
 
         return best < float.MaxValue && Time.unscaledTime >= thinksUntil;
@@ -132,6 +133,12 @@ public static class Preview
 
     /// <summary>&amp;pigeon=1 sends the money pigeon to the first fight.</summary>
     public static bool WantsPigeon { get { return IsOn && Read("pigeon") > 0; } }
+
+    /// <summary>The number of a sniper job, from 1, or 0.</summary>
+    public static int Sniper { get { return IsOn ? Read("sniper") : 0; } }
+
+    /// <summary>Seconds that the test player thinks before every new target.</summary>
+    public static float Slow { get { return Read("slow") * 0.1f; } }
 
     private static int Read(string key)
     {

@@ -132,6 +132,12 @@ public static class Wardrobe
         return pieces;
     }
 
+    /// <summary>The first piece of a part: no hat, no glasses, no beard.</summary>
+    public static Piece Plain(Part part)
+    {
+        return all.Find(a => a.Part == part);
+    }
+
     /// <summary>His own mix, one piece for every part.</summary>
     public static Piece[] Mix
     {

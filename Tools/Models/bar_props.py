@@ -15,6 +15,7 @@ from kit import ball, box, cyl, lathe, ring, rod, save, slab
 WOOD, WOOD2, OAK, INK, RED = '#8A5236', '#5E3722', '#B9804F', '#262A33', '#C9393B'
 BRICK, BRICK2, BRASS, STEEL, IRON = '#8C4A3C', '#7A3E33', '#D9A441', '#AEB9C5', '#5B6470'
 CREAM, GREEN, COPPER, GLASS, GOLD = '#F4EBD6', '#2F7D5B', '#C9713D', '#9FD8C8', '#F2B632'
+WHITE_ = '#FFFFFF'
 PINK, AMBER, TEAL = '#FF5FB2', '#FFC85A', '#5FE8FF'
 
 
@@ -329,6 +330,45 @@ def heart():
     return out
 
 
+def prize_target():
+    """A thick bullseye with raised rings, the same from both sides. Its origin is in the middle."""
+    return [cyl(r, h, c, sides=40).turn(rx=90).move(0, 0, -h / 2) for r, h, c in ((1.08, .2, '#D42A33'), (.86, .27, '#FFFFFF'), (.63, .34, '#D42A33'), (.4, .4, '#FFFFFF'), (.18, .46, '#D42A33'))]
+
+
+def tied_rope():
+    """From a post at the origin to somebody 1.5 m to the right, with a knot and loops at both ends."""
+    rope = '#A8672E'
+    out = [rod((0, 0, 0), (1.35, .05, 0), .085, rope, sides=8), ball(.17, '#7F4A1E', (.68, .03, 0), sides=10)]
+    out += [ring(.27, .07, rope, (0, y, 0), sides=14) for y in (-.13, 0, .13)]
+    return out + [ring(.5, .075, rope, (1.5, y, 0), sides=18) for y in (-.13, .02, .17)]
+
+
+def church_bell():
+    """Hangs from its origin."""
+    return [lathe([(.0, -2.0), (1.15, -2.0), (1.02, -1.7), (.78, -1.0), (.66, -.5), (.4, -.22), (.0, -.18)], WHITE_, sides=24), rod((0, 0, 0), (0, -.25, 0), .09, WHITE_), ball(.2, WHITE_, (0, -2.1, 0)), rod((-1.4, 0, 0), (1.4, 0, 0), .1, WHITE_)]
+
+
+def tower_roof():
+    return [cyl(4.1, 6.2, WHITE_, top=.05, sides=4, smooth=0).turn(ry=45), ball(.28, WHITE_, (0, 6.3, 0)), box(.14, 1.5, .14, WHITE_, (0, 6.4, 0)), box(.8, .14, .14, WHITE_, (0, 7.3, 0))]
+
+
+def sniper_bullet():
+    """Flies along +z, much bigger than life."""
+    return [lathe([(.052, 0), (.06, .02), (.06, .2), (.05, .3), (.03, .4), (.0, .47)], '#E0A23C', sides=18).turn(rx=90), cyl(.062, .03, '#8C5A22', sides=18).turn(rx=90).move(0, 0, .1)]
+
+
+def air_ring():
+    return [ring(.4, .012, '#FFFFFF', sides=28, around=4, glow=True).turn(rx=90)]
+
+
+def gun_sniper():
+    """The hunting rifle with everything longer, a big scope and two legs."""
+    out = [cyl(.02, .95, IRON, sides=10).turn(rx=90).move(0, .055, .2), cyl(.034, .13, INK, sides=10).turn(rx=90).move(0, .055, 1.12), box(.06, .08, .46, WOOD, (0, -.01, .16), .016), box(.054, .08, .24, STEEL, (0, .015, 0), .01), box(.056, .11, .36, WOOD, (0, -.085, -.27), .02).turn(rx=8, about=(0, 0, -.1))]
+    out += [cyl(.036, .34, INK, sides=14).turn(rx=90).move(0, .15, -.1), cyl(.052, .08, INK, sides=14).turn(rx=90).move(0, .15, .22), cyl(.046, .05, INK, sides=14).turn(rx=90).move(0, .15, -.14), rod((.03, .05, -.02), (.1, .03, -.04), .012, STEEL)]
+    out += [rod((0, .03, .5), (s * .13, -.2, .56), .011, IRON) for s in (-1, 1)]
+    return out + [box(.02, .06, .03, INK, (0, .08, z)) for z in (-.02, .13)] + [box(.045, .1, .06, WOOD, (0, -.09, -.06), .015)]
+
+
 def blueprint():
     """A big blue sheet with a gun drawn on it."""
     blue, line = '#2468C8', '#EAF4FF'
@@ -353,7 +393,7 @@ def roulette_table():
 
 WEAR = dict(hat_bowler=bowler, hat_steel=steel_hat, headband=headband, iron_vest=iron_vest, heart=heart, blueprint=blueprint)
 GUNS = dict(gun_sawed_off=sawed_off, gun_whisper=whisper, gun_rifle=rifle, gun_grease=grease_gun, gun_pineapple=pineapple)
-SCENERY = dict(powder_keg=powder_keg, stash_crate=stash_crate, cover_crates=cover_crates, sandbags=sandbags, street_lamp=street_lamp, dock_post=dock_post, container=container, container_red=lambda: container('#A8442F'), boxcar=boxcar, rails=rails,
+SCENERY = dict(powder_keg=powder_keg, stash_crate=stash_crate, cover_crates=cover_crates, sandbags=sandbags, street_lamp=street_lamp, dock_post=dock_post, container=container, prize_target=prize_target, tied_rope=tied_rope, church_bell=church_bell, tower_roof=tower_roof, sniper_bullet=sniper_bullet, air_ring=air_ring, gun_sniper=gun_sniper, boxcar=boxcar, rails=rails,
                police_desk=police_desk, jail_bars=jail_bars, column=column, hedge=hedge, fountain=fountain, car=car, slot_machine=slot_machine, roulette_table=roulette_table, target_mark=target_mark)
 BAR = dict(bar_room=room, bar_counter=bar_counter, bottle_shelf=bottle_shelf, stool=stool, barrel=barrel, barrel_stack=barrel_stack, still=still, piano=piano, bar_lamp=lamp, bar_sign=sign, card_table=table, job_board=job_board, gun_rack=gun_rack)
 

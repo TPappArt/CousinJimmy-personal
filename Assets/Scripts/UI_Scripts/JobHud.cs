@@ -2,19 +2,23 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using MoreMountains.NiceVibrations;
 
 /// <summary>What the player sees during a job: the goal, the crates and the boss.</summary>
 public class JobHud : MonoBehaviour
 {
-    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), bottom = new Vector2(0.5f, 0f);
+    private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f);
 
     private RectTransform canvas;
-    private TextMeshProUGUI goal, stash, points, bossName;
+    private TextMeshProUGUI goal, stash, bossName;
     private RectTransform bossBack, bossBar;
-    private GameObject goalPlate, stashPlate, pointsPlate;
+    private GameObject goalPlate, stashPlate;
     private float bossWidth;
     private Coroutine goalTimer;
     private RectTransform dodge;
+    private readonly Image[] waves = new Image[2];
+    private Image dodgeRim, dodgeFace;
+    private float dodgeTime = 1f, dodgeSince;
     private Image alarm;
 
     public static JobHud Create()
@@ -30,22 +34,13 @@ public class JobHud : MonoBehaviour
     {
         canvas = root;
         alarm = BarUi.Fill(canvas, Color.clear);
-
-        // Only there while a bullet is in the air, and only once in a job. Within reach of a right
-        // thumb, while the left one aims.
-        dodge = BarUi.Disc(canvas, new Vector2(1f, 0f), new Vector2(-104f, 150f), 170f, BarUi.White).rectTransform;
-        BarUi.Disc(dodge, middle, Vector2.zero, 158f, BarUi.Red);
-        BarUi.Text(dodge, middle, Vector2.zero, new Vector2(140f, 60f), 36f, BarUi.White, "DODGE!");
-        dodge.gameObject.SetActive(false);
+        BuildDodge();
 
         // Dark plates, because most skies are too pale to read on.
         // Down here it covers no clock, and leaves room for the dodge button.
         goalPlate = BarUi.Box(canvas, new Vector2(0f, 0f), new Vector2(176f, 112f), new Vector2(330f, 84f), BarUi.Dark).gameObject;
         goalPlate.SetActive(false);
         stashPlate = BarUi.Box(canvas, top, new Vector2(0f, -226f), new Vector2(200f, 38f), BarUi.Dark).gameObject;
-        pointsPlate = BarUi.Box(canvas, bottom, new Vector2(0f, 42f), new Vector2(190f, 36f), BarUi.Dark).gameObject;
-        points = BarUi.Text(pointsPlate.transform, middle, Vector2.zero, new Vector2(176f, 30f), 18f, BarUi.White, "");
-        pointsPlate.SetActive(false);
         goal = BarUi.Text(canvas, new Vector2(0f, 0f), new Vector2(176f, 112f), new Vector2(306f, 74f), 26f, BarUi.White, "");
         stash = BarUi.Text(canvas, top, new Vector2(0f, -226f), new Vector2(400f, 32f), 21f, BarUi.White, "");
 
@@ -56,6 +51,52 @@ public class JobHud : MonoBehaviour
         bossBar.anchoredPosition = new Vector2(5f, 0f);
         bossName = BarUi.Text(bossBack, middle, new Vector2(0f, 28f), new Vector2(360f, 30f), 22f, BarUi.White, "");
         bossBack.gameObject.SetActive(false);
+    }
+
+    // Only there while a bullet is in the air, and only once in a job. Within reach of a right
+    // thumb, while the left one aims. The yellow rim runs out together with the time, and waves
+    // go out from it.
+    private void BuildDodge()
+    {
+        const float size = 214f;
+        dodge = BarUi.Disc(canvas, new Vector2(1f, 0f), new Vector2(-128f, 282f), size, Color.clear).rectTransform;
+
+        for (int i = 0; i < waves.Length; ++i)
+            waves[i] = BarUi.Disc(dodge, middle, Vector2.zero, size, BarUi.Gold);
+
+        BarUi.Disc(dodge, middle, Vector2.zero, size + 14f, BarUi.Dark);
+        dodgeRim = BarUi.Disc(dodge, middle, Vector2.zero, size, BarUi.Gold);
+        dodgeRim.type = Image.Type.Filled;
+        dodgeRim.fillMethod = Image.FillMethod.Radial360;
+        dodgeRim.fillOrigin = (int)Image.Origin360.Top;
+        BarUi.Disc(dodge, middle, Vector2.zero, size - 30f, BarUi.White);
+        dodgeFace = BarUi.Disc(dodge, middle, Vector2.zero, size - 42f, BarUi.Red);
+        BarUi.Text(dodge, middle, new Vector2(0f, 10f), new Vector2(160f, 60f), 46f, BarUi.White, "DODGE!");
+        BarUi.Text(dodge, middle, new Vector2(0f, -32f), new Vector2(120f, 30f), 22f, BarUi.White, "TAP NOW");
+        dodge.gameObject.SetActive(false);
+    }
+
+    private void ShowDodge(float seconds)
+    {
+        if (!dodge.gameObject.activeSelf)
+        {
+            dodge.gameObject.SetActive(true);
+            dodgeTime = seconds;
+            dodgeSince = Time.unscaledTime;
+            MMVibrationManager.Haptic(HapticTypes.HeavyImpact, true, false);
+        }
+
+        float since = Time.unscaledTime - dodgeSince;
+        dodge.localScale = Vector3.one * (Mathf.Lerp(1.7f, 1f, since * 6f) + Mathf.Sin(Time.unscaledTime * 16f) * 0.06f);
+        dodgeRim.fillAmount = Mathf.Clamp01(seconds / dodgeTime);
+        dodgeFace.color = Color.Lerp(BarUi.Red, new Color(1f, 0.25f, 0.2f), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 24f));
+
+        for (int i = 0; i < waves.Length; ++i)
+        {
+            float out01 = Mathf.Repeat(since * 1.6f + i / (float)waves.Length, 1f);
+            waves[i].rectTransform.localScale = Vector3.one * (1f + out01 * 0.7f);
+            waves[i].color = new Color(1f, 0.79f, 0.27f, 0.55f * (1f - out01));
+        }
     }
 
     /// <summary>A clock to hang over somebody. Whoever gets it destroys it.</summary>
@@ -70,7 +111,7 @@ public class JobHud : MonoBehaviour
     public bool IsOnDodge(Vector2 screenPoint)
     {
         Vector2 local;
-        return dodge.gameObject.activeSelf && RectTransformUtility.ScreenPointToLocalPointInRectangle(dodge, screenPoint, null, out local) && local.magnitude < 100f;
+        return dodge.gameObject.activeSelf && RectTransformUtility.ScreenPointToLocalPointInRectangle(dodge, screenPoint, null, out local) && local.magnitude < 125f;
     }
 
     private void Update()
@@ -80,11 +121,13 @@ public class JobHud : MonoBehaviour
         bool isCall = isDanger && player.CanDodge && player.ThreatIn < float.MaxValue;
         float beat = Mathf.Sin(Time.unscaledTime * 22f);
 
-        if (dodge.gameObject.activeSelf != isCall)
-            dodge.gameObject.SetActive(isCall);
+        if (isCall)
+            ShowDodge(player.ThreatIn);
+        else
+            dodge.gameObject.SetActive(false);
 
-        dodge.localScale = Vector3.one * (1f + beat * 0.07f);
-        alarm.color = new Color(0.9f, 0.1f, 0.1f, isDanger ? 0.16f + beat * 0.06f : 0f);
+        // Darker while he can still do something, so that the button is all there is to see.
+        alarm.color = isCall ? new Color(0.35f, 0.02f, 0.02f, 0.42f + beat * 0.08f) : new Color(0.9f, 0.1f, 0.1f, isDanger ? 0.16f + beat * 0.06f : 0f);
     }
 
     public void ShowGoal(string words)
@@ -104,11 +147,33 @@ public class JobHud : MonoBehaviour
         goalPlate.SetActive(false);
     }
 
-    /// <summary>What this job brought for the blueprints so far. -1 when Jimmy works on none.</summary>
-    public void ShowPoints(int earned)
+    /// <summary>A little "+20" goes up from there and fades.</summary>
+    public void ShowGain(Vector3 where, string what)
     {
-        pointsPlate.SetActive(earned >= 0);
-        points.text = "BLUEPRINT  +" + earned;
+        StartCoroutine(ShowGainCo(where, what));
+    }
+
+    private IEnumerator ShowGainCo(Vector3 where, string what)
+    {
+        const float lasts = 1.1f, rises = 90f, popsFor = 0.12f; // seconds, units
+        Image plate = BarUi.Box(canvas, middle, Vector2.zero, new Vector2(34f + what.Length * 17f, 44f), BarUi.Dark);
+        plate.transform.SetAsFirstSibling();
+        CanvasGroup group = plate.gameObject.AddComponent<CanvasGroup>();
+        BarUi.Text(plate.transform, middle, Vector2.zero, new Vector2(200f, 44f), 32f, BarUi.White, what);
+        float edge = plate.rectTransform.sizeDelta.x * 0.5f * canvas.localScale.x;
+
+        for (float t = 0f; t < lasts; t += Time.unscaledDeltaTime)
+        {
+            Vector3 place = CameraManager.Instance.MainCamera.WorldToScreenPoint(where);
+            place.x = Mathf.Clamp(place.x, edge, Screen.width - edge);
+            place.y = Mathf.Min(place.y, Screen.height * 0.8f) + rises * canvas.localScale.y * Mathf.Sqrt(t / lasts);
+            group.alpha = place.z <= 0f ? 0f : Mathf.Clamp01((lasts - t) * 3f);
+            plate.rectTransform.position = new Vector3(place.x, place.y, 0f);
+            plate.rectTransform.localScale = Vector3.one * (t < popsFor ? Mathf.Lerp(0.4f, 1.25f, t / popsFor) : Mathf.Lerp(1.25f, 1f, (t - popsFor) * 8f));
+            yield return null;
+        }
+
+        Destroy(plate.gameObject);
     }
 
     public void ShowStash(int smashed, int all)
@@ -143,7 +208,6 @@ public class JobHud : MonoBehaviour
         StopAllCoroutines();
         goalPlate.SetActive(false);
         stashPlate.SetActive(false);
-        pointsPlate.SetActive(false);
         dodge.gameObject.SetActive(false);
         alarm.color = Color.clear;
         goal.text = stash.text = "";

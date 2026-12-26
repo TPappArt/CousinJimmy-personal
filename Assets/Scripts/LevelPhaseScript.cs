@@ -122,8 +122,8 @@ public class LevelPhaseScript : MonoBehaviour
         Transform step = enemies[0].transform.parent;
         middle = step.InverseTransformPoint(middle);
         middle.x = Mathf.Clamp(middle.x, -2f, 2f);
-        middle.y = 3f;
-        ShootTarget.Create(kind == ShootTarget.Kind.Blueprint ? "blueprint" : "suitcase", step, middle, new Vector3(1.3f, 1f, 0.3f), kind, number);
+        middle.y = 3.7f;
+        ShootTarget.CreatePrize(step, middle, kind, number);
         prizes[clusterIndex] = kind;
     }
 

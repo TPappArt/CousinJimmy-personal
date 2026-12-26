@@ -56,6 +56,7 @@ public class ShootTarget : MonoBehaviour
         ShootTarget load = Create(obj, Blueprints.ForKeg, Kind.Load);
         float top = obj.GetComponent<BoxCollider>().bounds.max.y - obj.transform.position.y;
         load.rope = ModelLibrary.Box(parent, below + Vector3.up * (height + top), new Vector3(0.07f, ropeTop - height - top, 0.07f), new Color32(94, 55, 34, 255), false);
+        load.rope.name = JobBuilder.Rope;
         load.fallsBy = height;
     }
 
@@ -77,14 +78,33 @@ public class ShootTarget : MonoBehaviour
         return target;
     }
 
-    // A prize sways in the air to be noticed.
+    /// <summary>A blueprint or a suitcase, in front of a big bullseye that nobody can miss.</summary>
+    public static void CreatePrize(Transform parent, Vector3 position, Kind kind, int number)
+    {
+        const float inFront = 0.42f, thick = 0.5f; // metres
+        GameObject bullseye = ModelLibrary.Prop("prize_target", parent);
+        bullseye.transform.localPosition = position;
+        GameObject item = ModelLibrary.Prop(kind == Kind.Blueprint ? "blueprint" : "suitcase", bullseye.transform);
+        item.transform.localPosition = new Vector3(0f, -item.GetComponent<MeshFilter>().sharedMesh.bounds.center.y, -inFront);
+        BoxCollider box = bullseye.AddComponent<BoxCollider>();
+        box.size = new Vector3(2f, 2f, thick);
+        Make(bullseye, kind, number).floatsAt = position;
+    }
+
+    private Vector3 floatsAt;
+
+    // A prize bobs up and down, sways and grows a little, to be noticed.
     private void Update()
     {
+        const float up = 0.24f, sway = 20f, tilt = 4f, growth = 0.09f; // metres, degrees
+
         if (!IsPrize || IsBroken)
             return;
 
-        transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(Time.unscaledTime * 2.2f) * 28f, Mathf.Sin(Time.unscaledTime * 3.1f) * 5f);
-        transform.localScale = Vector3.one * (1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.05f);
+        float t = Time.unscaledTime;
+        transform.localPosition = floatsAt + Vector3.up * Mathf.Sin(t * 2.4f) * up;
+        transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(t * 1.7f) * sway, Mathf.Sin(t * 2.9f) * tilt);
+        transform.localScale = Vector3.one * (1f + Mathf.Sin(t * 3.6f) * growth);
     }
 
     /// <summary>One bullet of Jimmy.</summary>
@@ -118,7 +138,8 @@ public class ShootTarget : MonoBehaviour
             return;
         }
 
-        GetComponent<MeshRenderer>().enabled = false;
+        foreach (MeshRenderer part in GetComponentsInChildren<MeshRenderer>())
+            part.enabled = false;
 
         Vector3 middle = GetComponent<BoxCollider>().center;
 
@@ -131,7 +152,7 @@ public class ShootTarget : MonoBehaviour
         else if (Is == Kind.Property && Points >= bigPoints)
             Boom(transform.TransformPoint(middle));
 
-        if (Is != Kind.Keg && !IsPrize && Is != Kind.Thrown)
+        if (Is != Kind.Keg && Is != Kind.Thrown)
             Splinter();
 
         GameManager.Instance.OnTargetBroken(this);

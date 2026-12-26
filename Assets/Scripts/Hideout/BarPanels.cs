@@ -116,7 +116,7 @@ public class BarPanels : MonoBehaviour
         {
             int index = page * JobCatalog.JobsPerChapter + i;
             JobCatalog.Job job = JobCatalog.All[index];
-            bool open = JobCatalog.IsOpen(index), picked = GameManager.Instance.JobIndex == index;
+            bool open = JobCatalog.IsOpen(index), picked = SniperCatalog.Now < 0 && GameManager.Instance.JobIndex == index;
 
             RectTransform row = BarUi.Box(content, top, new Vector2(0f, -246f - i * 118f), new Vector2(480f, 108f), picked ? BarUi.Green : open ? BarUi.Wood : BarUi.Grey).rectTransform;
             Label(row, 26f, 300f, 34f, 23f, BarUi.White, (index + 1) + ". " + (open ? job.Name : "???"));
@@ -132,6 +132,36 @@ public class BarPanels : MonoBehaviour
             else
                 BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(116f, 58f), BarUi.Red, "PICK", 22f, () => Pick(index));
         }
+
+        for (int i = 0; i < SniperCatalog.All.Length; ++i)
+        {
+            if ((SniperCatalog.All[i].After - 1) / JobCatalog.JobsPerChapter == page)
+                FillSniper(i);
+        }
+    }
+
+    // The one of this chapter, under its jobs.
+    private void FillSniper(int contract)
+    {
+        bool open = SniperCatalog.IsOpen(contract), picked = SniperCatalog.Now == contract;
+        RectTransform row = BarUi.Box(content, top, new Vector2(0f, -800f), new Vector2(480f, 46f), picked ? BarUi.Green : open ? BarUi.Wood : BarUi.Grey).rectTransform;
+        Label(row, 0f, 250f, 34f, 18f, BarUi.White, "SNIPER: " + (open ? SniperCatalog.All[contract].Name : "???"), 16f);
+
+        if (!open)
+            return;
+
+        BarUi.Stars(row, right, new Vector2(-164f, 0f), 22f, DataManager.Instance.CurrentGlobalData.SniperStars[contract]);
+
+        if (picked)
+            BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 34f), 18f, BarUi.White, "PICKED");
+        else
+            BarUi.Button(row, right, new Vector2(-66f, 2f), new Vector2(104f, 36f), BarUi.Red, "PICK", 18f, () => PickSniper(contract));
+    }
+
+    private void PickSniper(int contract)
+    {
+        SniperCatalog.Pick(contract);
+        Fill();
     }
 
     private IEnumerator Watch(string comic)
@@ -147,6 +177,7 @@ public class BarPanels : MonoBehaviour
 
     private void Pick(int index)
     {
+        SniperCatalog.PutOff();
         GameManager.Instance.PickJob(index);
         Fill();
     }

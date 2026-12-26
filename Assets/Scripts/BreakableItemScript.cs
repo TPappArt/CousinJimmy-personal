@@ -8,7 +8,7 @@ public class BreakableItemScript : MonoBehaviour
     [SerializeField] private GameObject notBrokenCube;
     [SerializeField] private GameObject brokeCube;
 
-    private const int points = 25;
+    private const int points = 25, cash = 5;
 
     public bool IsBroken { get; private set; }
 
@@ -18,8 +18,7 @@ public class BreakableItemScript : MonoBehaviour
             return;
 
         IsBroken = true;
-        Blueprints.Earn(points);
-        GameManager.Instance.ShowPoints();
+        GameManager.Instance.Reward(transform.position + Vector3.up, points, cash);
 
         wallTrigger.enabled = false;
         notBrokenCube.SetActive(false);

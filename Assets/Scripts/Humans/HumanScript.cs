@@ -15,7 +15,7 @@ public class HumanScript : MonoBehaviour
     [SerializeField] protected GameObject bulletPrefabObj;
     [SerializeField] protected Transform bulletSpawnTransfrom;
 
-    [HideInInspector] public bool IsDead = false;
+    [HideInInspector] public bool IsDead = false, HitInTheHead;
     protected Sequence moveSequence;
     private int bulletBurstSize;
     private int bulletBurstCount;

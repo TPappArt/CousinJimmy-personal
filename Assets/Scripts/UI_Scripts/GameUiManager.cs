@@ -101,6 +101,13 @@ public class GameUiManager : MonoBehaviour
 
     public void OnStartJob()
     {
+        if (SniperCatalog.Now >= 0)
+        {
+            gameStartScreen.SetActive(false);
+            GameManager.Instance.OnStartSniper();
+            return;
+        }
+
         OnStartGame();
         GameManager.Instance.OnStartGame();
     }
@@ -114,7 +121,7 @@ public class GameUiManager : MonoBehaviour
     {
         gameStartScreen.SetActive(false);
         hideout.Show(false);
-        CameraManager.Instance.OnClothesCamera(false);
+        CameraManager.Instance.OnClothesCamera(true);
         OutfitPanel.Open();
     }
 

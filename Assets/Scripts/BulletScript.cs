@@ -9,6 +9,8 @@ public class BulletScript : MonoBehaviour
     [SerializeField] private GameObject bloodObjPrefab;
     [SerializeField] private GameObject muzzleFlashPrefab;
 
+    public GameObject Blood { get { return bloodObjPrefab; } }
+
     private bool isMove = false;
     private RaycastHit hit;
     private Vector3 startPos;
@@ -32,20 +34,11 @@ public class BulletScript : MonoBehaviour
     private bool hasHit;
     private readonly HashSet<HumanScript> humansHit = new HashSet<HumanScript>();
 
-    /// <summary>Gives the bullet the powers of the gun that fires it. A golden one hurts three times as much.</summary>
-    public void Load(Arsenal.Gun gun, bool isGolden, bool isForSomebodyElse)
+    /// <summary>Gives the bullet the powers of the gun that fires it.</summary>
+    public void Load(Arsenal.Gun gun, bool isForSomebodyElse)
     {
         sparesFriends = isForSomebodyElse;
-        damage = gun.Damage * (isGolden ? JobStats.GoldenPower : 1);
-
-        if (isGolden)
-        {
-            transform.localScale *= 1.7f;
-
-            foreach (Renderer part in GetComponentsInChildren<MeshRenderer>())
-                part.sharedMaterial = ModelLibrary.Glow(new Color32(255, 200, 60, 255));
-        }
-
+        damage = gun.Damage;
         pierces = gun.Pierces;
         blast = gun.Blast;
     }
@@ -56,7 +49,7 @@ public class BulletScript : MonoBehaviour
             return;
 
         hasHit = true;
-        JobStats.Hit();
+        ++JobStats.Hits;
     }
 
     // Returns false when the bullet ends here.

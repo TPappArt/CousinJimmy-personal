@@ -146,6 +146,27 @@ public class HumanItemsManagementHolder : MonoBehaviour
         piece.sharedMaterials = painted;
     }
 
+    /// <summary>For a photograph.</summary>
+    public void DropGuns()
+    {
+        foreach (GameObject model in allGunModels)
+            model.SetActive(false);
+    }
+
+    /// <summary>For one job on a roof. His own gun stays in the bar.</summary>
+    public void HoldSniper()
+    {
+        Arsenal.Gun gun = Arsenal.Sniper;
+
+        foreach (GameObject model in allGunModels)
+            model.SetActive(false);
+
+        Arsenal.Dress(allGunModels[gun.Hold], gun);
+        allGunModels[gun.Hold].SetActive(true);
+        ((PlayerScript)humanScriptToAssign).TakeSecondGun(allGunModels[gun.Hold].transform, null);
+        humanScriptToAssign.ObtainWeaponsPrefs(1, weaponsProps[gun.Hold].BulletSpawnOffset, weaponsProps[gun.Hold].WeaponState);
+    }
+
     private void OnGiveWeaponToHuman(int index)
     {
         if (allGunModels.Length == 0)
