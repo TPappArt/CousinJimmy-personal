@@ -253,7 +253,7 @@ public class SniperPlace
     /// <summary>A post, and the rope that ties somebody to it. Shoot the rope.</summary>
     public ShootTarget Post(Vector3 at, out Vector3 standsAt)
     {
-        const float away = 1.5f, height = 1.75f; // metres
+        const float away = 1.5f, height = 1.2f; // metres
         standsAt = at + Vector3.right * away;
         JobBuilder.Block(Yard, at, new Vector3(0.4f, 3.6f, 0.4f), true);
         JobBuilder.Block(Yard, at + Vector3.up * 3.6f, new Vector3(0.7f, 0.25f, 0.7f), false);
