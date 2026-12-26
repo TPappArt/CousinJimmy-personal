@@ -117,18 +117,24 @@ public static class SniperCatalog
     public static int Now { get; private set; } = -1;
 
     private static int putOff = -1;
+    private static bool isFinished;
 
     /// <summary>What is up next when the bar opens.</summary>
     public static void Refresh()
     {
-        if (Preview.Sniper > 0)
+        if (Preview.Sniper > 0 && Preview.Sniper <= All.Length)
         {
-            Now = Mathf.Min(Preview.Sniper, All.Length) - 1;
+            Now = Preview.Sniper - 1;
             return;
         }
 
+        // A lost one stays there for another try.
+        if (Now >= 0 && !isFinished && IsOpen(Now))
+            return;
+
+        isFinished = false;
         int due = Due;
-        Now = due != putOff && JobCatalog.Picked < 0 && !Preview.IsOn ? due : -1;
+        Now = due != putOff && JobCatalog.Picked < 0 && (!Preview.IsOn || Preview.Sniper > 0) ? due : -1;
     }
 
     // The latest one that has turned up. The board has the ones before it.
@@ -161,6 +167,7 @@ public static class SniperCatalog
     public static void Pick(int contract)
     {
         Now = contract;
+        isFinished = false;
         putOff = -1;
     }
 
@@ -177,6 +184,7 @@ public static class SniperCatalog
     public static bool Finish(int contract, int stars)
     {
         bool isFirst = !IsDone(contract);
+        isFinished = true;
         Data.SniperStars[contract] = Mathf.Max(Data.SniperStars[contract], stars);
         return isFirst;
     }

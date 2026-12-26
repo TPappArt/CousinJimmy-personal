@@ -10,6 +10,7 @@ using UnityEngine;
 /// &amp;rich=1 fills the purse and the bar, with &amp;skin=4 the gun is painted too.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
 /// &amp;sniper=2 opens the second sniper job instead of one of the board, with auto and slow as well.
+/// &amp;sniper=99 shows the one that is due after those jobs, like in a real game.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
 public static class Preview
