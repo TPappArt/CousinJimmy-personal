@@ -19,6 +19,10 @@ ORIGINAL = dict(PistolLugger=(BROWN, BLACK), TommyGun=(BLACK, '#4A4F4A', BROWN),
 GUNS = ['PistolLugger', 'TommyGun', 'Pistol', 'gun_sawed_off', 'gun_whisper', 'gun_rifle', 'gun_grease', 'gun_pineapple']
 
 
+# One in each hand: the number of the picture, and of the gun that is on it twice.
+TWINS = {8: 2, 9: 3, 10: 1}
+
+
 def numbers(text, name):
     block = re.search(r'\b' + name + r': (?:\*\d+ \{\s*a: )?([-\d.,\seE+]+)', text)
     return [float(x) for x in block.group(1).replace('\n', '').split(',') if x.strip()]
@@ -66,6 +70,17 @@ def main():
         r.add(p)
         size = max(high[2] - low[2], (high[1] - low[1]) * 1.6) * 1.1
         r.shoot(os.path.join(sys.argv[1] if len(sys.argv) > 1 else ICONS, 'gun_%d.png' % i), (low + high) / 2, size, 80, 12, (320, 200), transparent=True, samples=24)
+
+    from PIL import Image
+    folder = sys.argv[1] if len(sys.argv) > 1 else ICONS
+    for i, one in TWINS.items():
+        gun = Image.open(os.path.join(folder, 'gun_%d.png' % one)).convert('RGBA')
+        small, both = gun.resize((272, 170), Image.LANCZOS), Image.new('RGBA', gun.size)
+        for at in ((40, 2), (4, 30)):
+            layer = Image.new('RGBA', gun.size)
+            layer.paste(small, at)
+            both = Image.alpha_composite(both, layer)
+        both.save(os.path.join(folder, 'gun_%d.png' % i))
 
 
 if __name__ == '__main__':

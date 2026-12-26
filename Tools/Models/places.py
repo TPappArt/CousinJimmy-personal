@@ -301,17 +301,23 @@ PLACES = dict(statue=statue, opera_front=lambda: front('OPERA', GOLD), casino_fr
               chandelier=chandelier, side_door=side_door, grenade=grenade, molotov=molotov, fire=fire)
 
 
+def more():
+    import places2
+    return {**PLACES, **places2.PLACES}
+
+
 def main():
+    everything = more()
     if len(sys.argv) < 2:
-        print(sum(save('Props/' + n, f()) for n, f in PLACES.items()), 'triangles in', len(PLACES), 'models')
+        print(sum(save('Props/' + n, f()) for n, f in everything.items()), 'triangles in', len(everything), 'models')
         return
     import render as r
-    at = {'statue': (0, 0, 12), 'opera_front': (0, 0, 14), 'casino_front': (0, 0, 14), 'liner': (4, 0, 28), 'water_tower': (3.4, 0, 14)}
+    at = {'statue': (0, 0, 12), 'opera_front': (0, 0, 14), 'casino_front': (0, 0, 14), 'liner': (4, 0, 28), 'water_tower': (3.4, 0, 14), 'cinema_front': (0, 0, 14), 'hangar': (0, 0, 12), 'biplane': (-3.6, 0, 13), 'ferris_wheel': (3, 7.4, 22), 'ferris_stand': (3, 0, 22), 'stall': (-3.4, 0, 12), 'windsock': (3, 0, 12)}
     for n in sys.argv[2:]:
         r.reset()
         r.add([box(40, .1, 60, WHITE, (0, -.1, 20))])
         small = n in ('grenade', 'molotov', 'fire', 'chandelier', 'side_door')
-        r.add(PLACES[n](), at.get(n, (0, 0, 0)))
+        r.add(everything[n](), at.get(n, (0, 0, 0)))
         if small:
             r.shoot(sys.argv[1] + n + '.png', (0, .9, 0), 3.6, 200, 12, (300, 300), samples=8)
         else:

@@ -240,7 +240,7 @@ public class LevelPhaseScript : MonoBehaviour
                 parts += partPerMan;
             }
 
-            parts += partPerMan + partPerShot * (Mathf.Min(enemy.Toughness, mostShots) - 1);
+            parts += partPerMan + partPerShot * (Mathf.Min(enemy.Toughness, mostShots) - 1 + (enemy.HasShield ? 1 : 0));
 
             if (!enemy.IsThrower)
                 enemy.SetClock(enemy.Patience * Mathf.Min(firstPart + parts, longest) * Preview.Pace);

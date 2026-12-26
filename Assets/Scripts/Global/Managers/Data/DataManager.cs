@@ -53,6 +53,11 @@ public class DataManager : MonoBehaviour
         public int[] Outfits = new int[0];          // 1: he has it
         public int Outfit = 0;                      // the one he wears, 0: his own mix
         public int NextSuitcase = 2;                // like NextBlueprint
+        public string[] Mix = new string[0];        // the pieces of his own mix, see Wardrobe
+        public string[] Pieces = new string[0];     // what he bought for it
+        public int[] Decor = new int[0];            // 1: his, 2: and in the bar
+        public int[] Skins = new int[0];            // 1: his
+        public int[] GunSkins = new int[0];         // which skin a gun has, 0: none
         public int IntroSeen = 0;
         public int StoryRead = 0;                   // jobs whose story card was read
     }
@@ -110,6 +115,9 @@ public class DataManager : MonoBehaviour
         Array.Resize(ref CurrentGlobalData.PlayerLockedGunsData, Arsenal.All.Length);
         Array.Resize(ref CurrentGlobalData.JobStars, JobCatalog.Count);
         Array.Resize(ref CurrentGlobalData.Outfits, Outfits.All.Length);
+        Array.Resize(ref CurrentGlobalData.Decor, Decor.All.Length);
+        Array.Resize(ref CurrentGlobalData.Skins, Skins.All.Length);
+        Array.Resize(ref CurrentGlobalData.GunSkins, Arsenal.All.Length);
         Outfits.HandOut(CurrentGlobalData, null);
         Blueprints.Upgrade(CurrentGlobalData);
     }

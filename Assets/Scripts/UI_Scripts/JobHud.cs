@@ -121,7 +121,20 @@ public class JobHud : MonoBehaviour
     {
         bossBack.gameObject.SetActive(health > 0);
         bossName.text = bossTitle.ToUpperInvariant();
-        bossBar.sizeDelta = new Vector2(Mathf.Max(16f, bossWidth * health / full), 16f);
+        SetBossBar(health / (float)full, BarUi.Red);
+    }
+
+    /// <summary>The bar of a boss turns to steel as long as his armour holds.</summary>
+    public void ShowArmour(int left, int all)
+    {
+        bossName.text = "HIT THE BULLSEYE!";
+        SetBossBar(left / (float)all, new Color(0.62f, 0.69f, 0.78f));
+    }
+
+    private void SetBossBar(float part, Color color)
+    {
+        bossBar.sizeDelta = new Vector2(Mathf.Max(16f, bossWidth * part), 16f);
+        bossBar.GetComponent<Image>().color = color;
     }
 
     /// <summary>The job is over: only the stars stay, and only after a win.</summary>

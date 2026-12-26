@@ -64,11 +64,17 @@ public class GameManager : MonoBehaviour
     private int stashSmashed, stashCount;
     private int dodges;
     private bool hasWarned;
+    private Image[] streakDots;
+    private bool knowsGold;
+    private int fights, pigeonAt; // the pigeon comes to this fight, 0: not today
 
     /// <summary>Which job of JobCatalog is up.</summary>
     public int JobIndex { get; private set; }
     public JobHud Hud { get; private set; }
     public string FailReason { get; private set; }
+
+    /// <summary>Jimmy has his gun up.</summary>
+    public bool IsFighting { get { return canShoot && !GameOver; } }
 
     /// <summary>Seconds that the gun and the drink give on top of the patience of the enemies.</summary>
     public float ExtraPatience
@@ -136,12 +142,16 @@ public class GameManager : MonoBehaviour
 
     private void Fire()
     {
-        ++JobStats.Shots;
-        playerScript.ShootAtTarget(shootHit.point);
+        playerScript.ShootAtTarget(shootHit.point, shootHit.collider, JobStats.Pull());
         Thrown thrown = shootHit.collider.GetComponent<Thrown>();
 
         if (thrown != null)
             thrown.Hold();
+
+        ShootTarget target = shootHit.collider.GetComponent<ShootTarget>();
+
+        if (target != null && target.Armour != null)
+            target.Armour.Hold();
 
         // The gun jumps up, and needs a moment before the next shot.
         coolsFor = Arsenal.Current.Cooldown;
@@ -151,6 +161,7 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         coolsFor = Mathf.Max(0f, coolsFor - Time.unscaledDeltaTime);
+        ShowStreak();
 
         if (!canShoot || GameOver)
         {
@@ -220,8 +231,40 @@ public class GameManager : MonoBehaviour
         }
 
         // While the gun cools down the ring runs empty in grey.
-        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : ringColor;
+        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : JobStats.IsGoldenNext ? BarUi.Gold : ringColor;
         aimArrowLoadImage.fillAmount = coolsFor > 0f ? coolsFor / Arsenal.Current.Cooldown : loadValueArrow;
+    }
+
+    // Five dots under the crosshair fill up with every pull that hits. Then the next one is golden.
+    private void ShowStreak()
+    {
+        const float apart = 17f, dot = 12f, below = -66f;
+
+        if (Hud == null)
+            return;
+
+        JobStats.CheckMiss();
+
+        if (streakDots == null)
+        {
+            streakDots = new Image[JobStats.ForGold];
+
+            for (int i = 0; i < streakDots.Length; ++i)
+            {
+                BarUi.Disc(aimArrow, Vector2.one * 0.5f, new Vector2((i - (streakDots.Length - 1) * 0.5f) * apart, below), dot + 4f, BarUi.Dark).raycastTarget = false;
+                streakDots[i] = BarUi.Disc(aimArrow, Vector2.one * 0.5f, new Vector2((i - (streakDots.Length - 1) * 0.5f) * apart, below), dot, BarUi.White);
+                streakDots[i].raycastTarget = false;
+            }
+        }
+
+        for (int i = 0; i < streakDots.Length; ++i)
+            streakDots[i].color = i < JobStats.Streak ? BarUi.Gold : new Color(1f, 1f, 1f, 0.25f);
+
+        if (!JobStats.IsGoldenNext || knowsGold)
+            return;
+
+        knowsGold = true;
+        Hud.ShowGoal("Five hits in a row!\nA golden bullet!");
     }
 
     // Nobody holds a gun quite still. The crosshair drifts slowly, up and down like breathing and
@@ -441,6 +484,7 @@ public class GameManager : MonoBehaviour
             phase.Toughen(JobCatalog.All[JobIndex].Muscle, ref count);
 
         Hud.ShowStash(0, stashCount);
+        pigeonAt = Preview.WantsPigeon ? 1 : Random.value < 0.6f ? Random.Range(1, 5) : 0;
         Blueprints.StartJob();
         Outfits.StartJob();
         HidePrize(ShootTarget.Kind.Blueprint, Blueprints.OnMap());
@@ -578,6 +622,13 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        if (target.Is == ShootTarget.Kind.Pigeon)
+        {
+            gatheredCurrency += MoneyPigeon.Cash;
+            Hud.ShowGoal("$" + MoneyPigeon.Cash + " from above!\nThe bird is fine.");
+            return;
+        }
+
         Blueprints.Earn(target.Points);
         ShowPoints();
         gatheredCurrency += target.Is == ShootTarget.Kind.Crate ? 15 : 5;
@@ -605,6 +656,11 @@ public class GameManager : MonoBehaviour
         return currentClusterIndex >= 0 && currentPhaseIndex < allLevelPhases.Length && allLevelPhases[currentPhaseIndex].CheckIfClusterIsClean(currentClusterIndex);
     }
 
+    public void ThrowConfetti()
+    {
+        Instantiate(winParticleObj, playerScript.transform.position + Vector3.up * 5f, Quaternion.identity);
+    }
+
     public void OnGameEnded(bool isWon)
     {
         StartCoroutine(OnGameEndedCo(isWon));
@@ -616,7 +672,7 @@ public class GameManager : MonoBehaviour
         {
             CameraManager.Instance.OnMenuWinCamera();
             yield return new WaitForSecondsRealtime(1.5f);
-            Instantiate(winParticleObj, GameManager.Instance.RequestPlayerScript().transform.position + Vector3.up * 5f, Quaternion.identity);
+            ThrowConfetti();
             OnGameWon();
             yield break;
         }
@@ -737,6 +793,9 @@ public class GameManager : MonoBehaviour
 
         allLevelPhases[currentPhaseIndex].OnEnemiesHostile(currentClusterIndex);
         CallBackup();
+
+        if (++fights == pigeonAt)
+            MoneyPigeon.Release();
 
         if (allLevelPhases[currentPhaseIndex].CarIsComing)
             Hud.ShowGoal("Watch out, a car!");

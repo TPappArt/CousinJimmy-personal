@@ -51,6 +51,17 @@ public class EnemyScript : HumanScript
     private Transform arm;
     private float throwing;
 
+    private const int armourFrom = 4;       // bosses who take fewer shots have none
+    private BossArmour armour;
+    private bool hadArmour;
+    private ShootTarget shield;
+
+    /// <summary>Only the bullseye helps now.</summary>
+    public bool IsArmoured { get { return armour != null; } }
+
+    /// <summary>He hides behind a door: shoot his head, or the door first.</summary>
+    public bool HasShield { get { return shield != null && !shield.IsBroken; } }
+
     private Transform playerBodyPartToShoot;
     private bool lookAtPlayer;
     private Vector3 lookPos;
@@ -113,6 +124,29 @@ public class EnemyScript : HumanScript
         return this;
     }
 
+    public EnemyScript GiveShield()
+    {
+        const int planks = 3; // shots
+        Toughen(1);
+        GameObject door = ModelLibrary.Prop("shield", transform);
+        door.transform.localPosition = new Vector3(0f, 0.1f, 0.75f);
+        door.transform.localScale = Vector3.one * 1.12f;
+        shield = ShootTarget.Create(door, Blueprints.ForDodge, ShootTarget.Kind.Shield);
+        shield.Strength = planks;
+        return this;
+    }
+
+    private void DropShield()
+    {
+        if (!HasShield)
+            return;
+
+        shield.GetComponent<Collider>().enabled = false;
+        shield.transform.SetParent(transform.parent, true);
+        shield.gameObject.AddComponent<Rigidbody>().velocity = new Vector3(Random.Range(-2f, 2f), 3f, 0f);
+        Destroy(shield.gameObject, 2f);
+    }
+
     /// <summary>Jimmy dodged a bullet, and nobody expected that.</summary>
     public void Surprise()
     {
@@ -170,9 +204,52 @@ public class EnemyScript : HumanScript
             inHand.SetActive(true);
     }
 
+    // At half of his strength a boss puts on armour, however hard the last hit was.
+    private void PutOnArmour()
+    {
+        const float firstThrow = 2.4f; // seconds
+        hadArmour = true;
+        health = (fullHealth + 1) / 2;
+        GameManager.Instance.Hud.ShowBoss(bossName, health, fullHealth);
+        armour = BossArmour.Create(this, fullHealth < 7 ? 2 : 3);
+        MakeThrower(false);
+        untilShot = firstThrow;
+        RunAway();
+    }
+
+    /// <summary>He needs a moment to get over it.</summary>
+    public void OnArmourGone()
+    {
+        const float shocked = 3.2f; // seconds
+        armour = null;
+        IsThrower = false;
+        Destroy(inHand);
+        inHand = null;
+        untilShot = Mathf.Max(untilShot, shocked + GameManager.Instance.ExtraPatience * 0.5f);
+        GameManager.Instance.Hud.ShowBoss(bossName, health, fullHealth);
+    }
+
+    public void RunAway()
+    {
+        if (!isReacting)
+            StartCoroutine(DodgeCo());
+    }
+
     public override bool TakeHit(int damage)
     {
+        if (armour != null)
+        {
+            armour.Clank();
+            return false;
+        }
+
         health -= damage;
+
+        if (IsBoss && !hadArmour && fullHealth >= armourFrom && health <= fullHealth / 2)
+        {
+            PutOnArmour();
+            return false;
+        }
 
         if (IsBoss)
             GameManager.Instance.Hud.ShowBoss(bossName, health, fullHealth);
@@ -180,7 +257,10 @@ public class EnemyScript : HumanScript
         ShowHearts();
 
         if (health <= 0)
+        {
+            DropShield();
             return true;
+        }
 
         untilShot += stagger;
 

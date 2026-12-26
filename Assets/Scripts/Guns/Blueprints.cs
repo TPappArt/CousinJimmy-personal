@@ -185,7 +185,11 @@ public static class Blueprints
     public static void Upgrade(DataManager.GlobalData data)
     {
         if (data.Blueprints.Length > 0)
+        {
+            System.Array.Resize(ref data.Blueprints, Arsenal.All.Length);
+            System.Array.Resize(ref data.BlueprintPoints, Arsenal.All.Length);
             return;
+        }
 
         data.Blueprints = new int[Arsenal.All.Length];
         data.BlueprintPoints = new int[Arsenal.All.Length];

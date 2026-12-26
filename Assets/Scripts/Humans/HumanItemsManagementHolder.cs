@@ -30,7 +30,7 @@ public class HumanItemsManagementHolder : MonoBehaviour
     [SerializeField] private WeaponsProperties[] weaponsProps;
 
     private readonly Dictionary<Renderer, Material[]> unpainted = new Dictionary<Renderer, Material[]>();
-    private GameObject hat;
+    private readonly List<GameObject> extras = new List<GameObject>(); // hats, glasses and beards that are models
 
     //for npc
     int randomItemIndex;
@@ -39,11 +39,6 @@ public class HumanItemsManagementHolder : MonoBehaviour
     {
         if(isPlayer)
         {
-            for (int i = 0; i < allClothes.Length; ++i)
-            {
-                OnChangeClothes(i, DataManager.Instance.ReturnPlayerDataIndexOfItems(1, i));
-            }
-
             ShowOutfit(Outfits.Current);
 
             int savedGun = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
@@ -94,8 +89,14 @@ public class HumanItemsManagementHolder : MonoBehaviour
         ShowOutfit(index);
     }
 
-    /// <summary>Only tries it on. 0 is his own mix from the shop.</summary>
+    /// <summary>Only tries it on. 0 is his own mix.</summary>
     public void ShowOutfit(int index)
+    {
+        ShowPieces(Wardrobe.Of(index));
+    }
+
+    /// <summary>Tries on one piece for every part of him, see Wardrobe.</summary>
+    public void ShowPieces(Wardrobe.Piece[] pieces)
     {
         // The paint of the last one comes off first.
         foreach (KeyValuePair<Renderer, Material[]> piece in unpainted)
@@ -103,28 +104,28 @@ public class HumanItemsManagementHolder : MonoBehaviour
 
         unpainted.Clear();
 
-        if (hat != null)
-            Destroy(hat);
+        foreach (GameObject extra in extras)
+            Destroy(extra);
 
-        hat = null;
+        extras.Clear();
 
-        if (index == 0)
+        // The original clothes know no beards, so the parts have other numbers there.
+        int[] categories = { 0, 1, -1, 2, 3, 4 };
+
+        for (int i = 0; i < pieces.Length; ++i)
         {
-            for (int i = 0; i < allClothes.Length; ++i)
-                OnChangeClothes(i, DataManager.Instance.ReturnPlayerDataIndexOfItems(1, i));
-
-            return;
+            if (categories[i] >= 0)
+                WearPiece(categories[i], pieces[i].Model == null ? pieces[i].Index : 0, pieces[i].Colors);
         }
 
-        Outfits.Outfit outfit = Outfits.All[index];
-        WearPiece(0, outfit.HatModel == null ? outfit.Hat : 0, outfit.HatColors);
-        WearPiece(1, outfit.Glasses, null);
-        WearPiece(2, outfit.Suit, outfit.SuitColors);
-        WearPiece(3, outfit.Pants, outfit.PantsColors);
-        WearPiece(4, outfit.Shoes, outfit.ShoesColors);
+        // Everything that is a model hangs on his head.
+        foreach (Wardrobe.Piece piece in pieces)
+        {
+            GameObject extra = piece.Model == null ? null : EnemyLook.Wear(transform, piece.Model, EnemyLook.Head, piece.Part == Wardrobe.Part.Hat);
 
-        if (outfit.HatModel != null)
-            hat = EnemyLook.Wear(transform, outfit.HatModel, EnemyLook.Head);
+            if (extra != null)
+                extras.Add(extra);
+        }
     }
 
     private void WearPiece(int category, int index, string colors)
@@ -163,9 +164,14 @@ public class HumanItemsManagementHolder : MonoBehaviour
             Arsenal.Gun gun = Arsenal.All[index];
             index = gun.Hold;
             Arsenal.Dress(allGunModels[index], gun);
+            Skins.Paint(allGunModels[index], Skins.Of(savedIndex));
         }
 
         allGunModels[index].SetActive(true);
+
+        // The copy already has the paint.
+        if (isPlayer)
+            ((PlayerScript)humanScriptToAssign).TakeSecondGun(allGunModels[index].transform, Arsenal.All[savedIndex].Twin ? Instantiate(allGunModels[index]) : null);
 
         humanScriptToAssign.ObtainWeaponsPrefs(
             weaponsProps[index].BulletBurstCount,

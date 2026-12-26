@@ -30,9 +30,24 @@ public class Places
         { "hall", new Place { Back = 20.3f, Width = 11.8f, IsInside = true, Build = (step, side, turn) => Put(step, "opera_hall", 0f, 0f), Path = straight } },
         { "mansion", new Place { Back = 20.3f, Width = 11.8f, IsInside = true, Build = (step, side, turn) => Put(step, "mansion_hall", 0f, 0f), Path = straight } },
         { "station", new Place { Back = 20.3f, Width = 12.2f, IsInside = true, Build = (step, side, turn) => Put(step, "station_hall", 0f, 0f), Path = straight } },
+        { "circus", Hall("circus_hall") },
+        { "museum", Hall("museum_hall") },
+        { "church", Hall("church_hall") },
+        { "bowling", Hall("bowling_hall") },
+        { "bank", Hall("bank_hall") },
+        { "brewery", Hall("brewery_hall") },
+        { "greenhouse", Hall("green_hall") },
+        { "cinema", new Place { Back = 17f, Build = (step, side, turn) => Front(step, "cinema_front"), Path = straight } },
+        { "airfield", new Place { Back = 21f, Width = 19f, Build = Airfield, Path = straight } },
+        { "fair", new Place { Back = 17f, Build = Fair, Path = straight } },
         { "docks", new Place { Build = Docks, Path = Plain.Path } },
         { "roof", new Place { Build = Roof, Path = Plain.Path } }
     };
+
+    private static Place Hall(string model)
+    {
+        return new Place { Back = 20.3f, Width = 11.8f, IsInside = true, Build = (step, side, turn) => Put(step, model, 0f, 0f), Path = straight };
+    }
 
     /// <summary>Takes the name of the place off the plan of a room.</summary>
     public static Place Of(ref string plan)
@@ -109,6 +124,59 @@ public class Places
         // One shop has an awning in red, that is all the colour there is.
         ModelLibrary.Box(step, new Vector3(side * 5.6f, JobBuilder.Ground + 2.45f, 14.6f), new Vector3(4.4f, 0.16f, 1.4f), new Color32(194, 50, 58, 255), false);
         ModelLibrary.Box(step, new Vector3(side * 5.6f, JobBuilder.Ground, 14.98f), new Vector3(1.2f, 2.3f, 0.08f), new Color32(94, 55, 34, 255), false);
+    }
+
+    // Out through the hangar, past a plane that somebody will miss.
+    private static void Airfield(Transform step, float side, float turn)
+    {
+        const int worth = 40; // points
+        Put(step, "hangar", 0f, 15f);
+        GameObject plane = Put(step, "biplane", -side * 6.2f, 11.6f, -side * 38f);
+        plane.transform.localScale = Vector3.one * 0.72f;
+        ShootTarget.Create(plane, worth);
+        Put(step, "windsock", side * 7.8f, 9f, side < 0f ? 0f : 180f);
+
+        for (int s = -1; s <= 1; s += 2)
+        {
+            for (int i = 0; i < 5; ++i)
+                ModelLibrary.Box(step, new Vector3(s * 3.4f, JobBuilder.Ground, -2.4f + i * 3.6f), new Vector3(0.22f, 0.16f, 0.22f), new Color32(255, 200, 90, 255), false);
+        }
+
+        // The middle line of the runway.
+        for (int i = 0; i < 6; ++i)
+            ModelLibrary.Box(step, new Vector3(0f, JobBuilder.Ground - 0.02f, -2.6f + i * 3.2f), new Vector3(0.3f, 0.05f, 1.7f), new Color32(176, 183, 197, 255), false);
+    }
+
+    // The wheel stands where the way turns away from, and keeps turning.
+    private static void Fair(Transform step, float side, float turn)
+    {
+        const int worth = 25; // points
+        const float axle = 7.4f;
+        Put(step, "ferris_stand", -turn * 6.6f, 23f);
+        GameObject wheel = Put(step, "ferris_wheel", -turn * 6.6f, 23f);
+        wheel.transform.localPosition += Vector3.up * axle;
+        Spin.Add(wheel, Vector3.forward * 14f);
+        JobBuilder.Block(step, new Vector3(-turn * 6.6f, JobBuilder.Ground - 1f, 23f), new Vector3(9f, 1f, 6f), false);
+
+        for (int s = -1; s <= 1; s += 2)
+        {
+            GameObject stall = Put(step, "stall", s * 6.3f, 12.6f, -s * 28f);
+            ShootTarget.Create(stall, worth);
+            JobBuilder.Piece(step, "white street_lamp", new Vector3(s * 7.4f, JobBuilder.Ground, 4f), 0f);
+        }
+
+        // Flags across the way.
+        Color32[] colors = { new Color32(201, 34, 47, 255), new Color32(242, 182, 50, 255), new Color32(63, 111, 181, 255) };
+
+        for (int i = 0; i < 15; ++i)
+        {
+            float x = i - 7f;
+            GameObject flag = ModelLibrary.Box(step, new Vector3(x, 4.6f + x * x * 0.03f, 15.4f), new Vector3(0.42f, 0.42f, 0.04f), colors[i % colors.Length], false);
+            flag.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
+        for (int s = -1; s <= 1; s += 2)
+            JobBuilder.Block(step, new Vector3(s * 7.5f, JobBuilder.Ground, 15.4f), new Vector3(0.2f, 7.1f, 0.2f), false);
     }
 
     private static void Front(Transform step, string model)

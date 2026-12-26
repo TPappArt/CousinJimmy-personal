@@ -1,6 +1,6 @@
 /// <summary>
 /// The story: somebody stole Nonna's moonshine recipe, tore it into eight pages and sold one to
-/// every boss in town. Before each job somebody says a few words, and the big moments have a
+/// every boss in town. Later it turns out that there were two more, for the dessert. Before each job somebody says a few words, and the big moments have a
 /// comic, see comic.js in the WebGL template.
 /// </summary>
 public static class StoryCatalog
@@ -67,7 +67,19 @@ public static class StoryCatalog
         new Card(Jimmy, "Tony turned off the lights. He owes money to the electric company too."),
         new Card(Nonna, "He opened his own bar with MY recipe and called it Tony's Place. Close it."),
         new Card(Jimmy, "Tony hired the quickest men in town. Of course he did, somebody had to carry the drinks."),
-        new Card(Tony, "Cousin! Let's talk about this! We're family! ...No? OK. GET HIM!")
+        new Card(Tony, "Cousin! Let's talk about this! We're family! ...No? OK. GET HIM!"),
+        // The Big Top
+        new Card(Nonna, "Jimmy, sit. There are two more pages. The DESSERT. I said nothing, because you never eat dessert."),
+        new Card(Tony, "OK, I sold the dessert too. To the circus. They have shields now. Shoot over them, or through them!"),
+        new Card(Jimmy, "The circus moves by plane. I have never shot at a plane before. I'm looking forward to it."),
+        new Card(Jimmy, "Bowling night. Uncle Gino's team wants its alley back. They brought snacks."),
+        new Card(Nonna, "The Ringmaster has page nine! When he puts on his iron, hit the bullseye. Like at the fair."),
+        // Old Money
+        new Card(Tony, "Last page, cousin. The museum has it. I mean, had it. I mean, I was never there."),
+        new Card(Nonna, "They grow the sugar for MY tiramisu in a glass house. Break the crates, spare the flowers."),
+        new Card(Jimmy, "Church on a Sunday. I'll light a candle for each of them."),
+        new Card(Jimmy, "Somebody in the bank talks too much. Not to me yet."),
+        new Card(Nonna, "The Banker keeps page ten in his vault. Bring it home, Jimmy, and wash your hands. We bake.")
     };
 
     /// <summary>Who says what before a job.</summary>
@@ -95,6 +107,12 @@ public static class StoryCatalog
     {
         int last = (chapter + 1) * JobCatalog.JobsPerChapter - 1;
         return last < DataManager.Instance.CurrentGlobalData.LevelIndex ? ComicAfter(last) : null;
+    }
+
+    /// <summary>How many there are, as far as Jimmy knows.</summary>
+    public static int AllPages
+    {
+        get { return DataManager.Instance.CurrentGlobalData.LevelIndex < 40 ? 8 : JobCatalog.Chapters.Length; }
     }
 
     /// <summary>How many pages of the recipe are back: one for every boss.</summary>

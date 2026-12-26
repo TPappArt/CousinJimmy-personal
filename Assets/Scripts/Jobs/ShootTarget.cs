@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public class ShootTarget : MonoBehaviour
 {
-    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car, Thrown, Suitcase }
+    public enum Kind { Keg, Crate, Property, Blueprint, Load, Car, Thrown, Suitcase, Shield, Weak, Pigeon }
 
     private const float kegRadius = 3.2f, carRadius = 3.6f, loadRadius = 2.3f, airRadius = 2.2f;
     private const float fallTime = 0.4f;
@@ -26,6 +26,12 @@ public class ShootTarget : MonoBehaviour
 
     /// <summary>A blueprint or a suitcase: it hangs in the air, and nothing but a bullet gets it.</summary>
     public bool IsPrize { get { return Is == Kind.Blueprint || Is == Kind.Suitcase; } }
+
+    /// <summary>The armour that this is the weak spot of.</summary>
+    [HideInInspector] public BossArmour Armour;
+
+    /// <summary>The bullets of the enemies fly through these.</summary>
+    public bool IsOnlyForJimmy { get { return IsPrize || Is == Kind.Shield || Is == Kind.Weak || Is == Kind.Pigeon; } }
 
     private GameObject rope;
     private float fallsBy;
@@ -84,6 +90,12 @@ public class ShootTarget : MonoBehaviour
     /// <summary>One bullet of Jimmy.</summary>
     public void Hit(int damage)
     {
+        if (Is == Kind.Weak)
+        {
+            Armour.Hit(damage);
+            return;
+        }
+
         Strength -= damage;
 
         if (Strength <= 0)
@@ -176,7 +188,7 @@ public class ShootTarget : MonoBehaviour
         {
             ShootTarget target = hit.GetComponent<ShootTarget>();
 
-            if (target != null && !target.IsPrize && !onlyEnemies)
+            if (target != null && !target.IsPrize && target.Is != Kind.Weak && !onlyEnemies)
                 target.Break();
 
             HumanBodyPartScript part = hit.GetComponent<HumanBodyPartScript>();

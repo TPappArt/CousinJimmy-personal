@@ -124,13 +124,6 @@ public class GameUiManager : MonoBehaviour
         hideout.Refresh();
     }
 
-    /// <summary>The shop of the original game, with every piece on its own.</summary>
-    public void OpenMix()
-    {
-        OnToggleShopPanel(true);
-        shopUiPanelScript.OpenShop(1);
-    }
-
     public void ShowSavedCurrency()
     {
         totalFinalCurrency = DataManager.Instance.CurrentGlobalData.Currency;

@@ -31,10 +31,19 @@ public class BulletScript : MonoBehaviour
     private bool hasHit;
     private readonly HashSet<HumanScript> humansHit = new HashSet<HumanScript>();
 
-    /// <summary>Gives the bullet the powers of the gun that fires it.</summary>
-    public void Load(Arsenal.Gun gun)
+    /// <summary>Gives the bullet the powers of the gun that fires it. A golden one hurts three times as much.</summary>
+    public void Load(Arsenal.Gun gun, bool isGolden = false)
     {
-        damage = gun.Damage;
+        damage = gun.Damage * (isGolden ? JobStats.GoldenPower : 1);
+
+        if (isGolden)
+        {
+            transform.localScale *= 1.7f;
+
+            foreach (Renderer part in GetComponentsInChildren<MeshRenderer>())
+                part.sharedMaterial = ModelLibrary.Glow(new Color32(255, 200, 60, 255));
+        }
+
         pierces = gun.Pierces;
         blast = gun.Blast;
     }
@@ -45,7 +54,7 @@ public class BulletScript : MonoBehaviour
             return;
 
         hasHit = true;
-        ++JobStats.Hits;
+        JobStats.Hit();
     }
 
     // Returns false when the bullet ends here.
@@ -145,6 +154,9 @@ public class BulletScript : MonoBehaviour
     {
         hitTag = hit.transform.tag;
         ShootTarget target = hit.collider.GetComponent<ShootTarget>();
+
+        if (target != null && IsEnemyBullet && target.IsOnlyForJimmy)
+            return true;
 
         if (target != null && !IsEnemyBullet)
         {

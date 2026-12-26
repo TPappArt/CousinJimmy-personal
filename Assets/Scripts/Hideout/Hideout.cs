@@ -1,6 +1,7 @@
 using System.Globalization;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 /// <summary>
 /// Jimmy's speakeasy, the home screen. It is built around the spot where he already stood in
@@ -17,6 +18,8 @@ public class Hideout : MonoBehaviour
     private Light sun;
     private Color sunColor;
     private float sunIntensity;
+    private StillParty party;
+    private readonly GameObject[] decor = new GameObject[Decor.All.Length];
 
     public static Hideout Create(TextMeshProUGUI fontSample)
     {
@@ -32,6 +35,8 @@ public class Hideout : MonoBehaviour
         Transform player = GameManager.Instance.RequestPlayerScript().transform;
         transform.position = new Vector3(player.position.x, 0.5f, player.position.z);
 
+        Renderer still = null;
+
         foreach (string line in Resources.Load<TextAsset>("Hideout").text.Split('\n'))
         {
             string[] word = line.Trim().Split(' ');
@@ -42,6 +47,9 @@ public class Hideout : MonoBehaviour
             GameObject prop = ModelLibrary.Prop(word[0], transform);
             prop.transform.localPosition = new Vector3(Number(word[1]), Number(word[2]), Number(word[3]));
             prop.transform.localRotation = Quaternion.Euler(0f, Number(word[4]), 0f);
+
+            if (word[0] == "still")
+                still = prop.GetComponent<Renderer>();
 
             // The walls and the ceiling would keep the light of the scene out.
             if (word[0] == "bar_room")
@@ -61,6 +69,7 @@ public class Hideout : MonoBehaviour
             sun.color = new Color(1f, 0.93f, 0.8f);
         }
 
+        party = StillParty.Create(this, still, sun);
         BuildHome();
         panels = BarPanels.Create(this);
         Refresh();
@@ -79,26 +88,64 @@ public class Hideout : MonoBehaviour
 
         BarUi.Button(home, new Vector2(0f, 1f), new Vector2(84f, -62f), new Vector2(136f, 54f), BarUi.Wood, "OPTIONS", 20f, () => GameUiManager.Instance.OpenOptions());
 
-        string[] labels = { "JOBS", "GUNS", "DRINKS", "CLOTHES" };
-        Color[] colors = { BarUi.Wood, BarUi.Wood, BarUi.Wood, BarUi.Wood };
+        string[] labels = { "JOBS", "GUNS", "DRINKS", "CLOTHES", "SHOP" };
 
         for (int i = 0; i < labels.Length; ++i)
         {
             int index = i;
-            BarUi.Button(home, bottom, new Vector2((i - 1.5f) * 128f, 72f), new Vector2(118f, 72f), colors[i], labels[i], 21f, () => Open(index));
+            BarUi.Button(home, bottom, new Vector2((i - 2f) * 105f, 72f), new Vector2(98f, 72f), BarUi.Wood, labels[i], 19f, () => Open(index));
         }
 
         // Shines over GUNS while a blueprint waits for somebody to work on it.
-        newBlueprint = BarUi.Box(home, bottom, new Vector2(-64f, 116f), new Vector2(112f, 26f), new Color(0.16f, 0.33f, 0.56f)).gameObject;
-        BarUi.Text(newBlueprint.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 22f), 14f, BarUi.White, "BLUEPRINT!");
+        newBlueprint = BarUi.Box(home, bottom, new Vector2(-105f, 116f), new Vector2(104f, 26f), new Color(0.16f, 0.33f, 0.56f)).gameObject;
+        BarUi.Text(newBlueprint.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 22f), 14f, BarUi.White, "BLUEPRINT!");
     }
 
     private void Open(int index)
     {
+        party.Stop();
+
         if (index == 3)
             GameUiManager.Instance.OpenClothes();
         else
-            panels.Open((BarPanels.Kind)index);
+            panels.Open(index == 4 ? BarPanels.Kind.Shop : (BarPanels.Kind)index);
+    }
+
+    private void Update()
+    {
+        if (!Input.GetMouseButtonDown(0) || !home.gameObject.activeInHierarchy || panels.IsOpen)
+            return;
+
+        EventSystem events = EventSystem.current;
+
+        if (events.IsPointerOverGameObject() || Input.touchCount > 0 && events.IsPointerOverGameObject(Input.GetTouch(0).fingerId))
+            return;
+
+        party.Tap(Input.mousePosition);
+    }
+
+    // What he bought for the bar, as far as it is not put away.
+    private void ShowDecor()
+    {
+        for (int i = 0; i < decor.Length; ++i)
+        {
+            if (Decor.IsShown(i) == (decor[i] != null))
+                continue;
+
+            if (decor[i] != null)
+            {
+                Destroy(decor[i]);
+                decor[i] = null;
+                continue;
+            }
+
+            decor[i] = ModelLibrary.Prop(Decor.All[i].Model, transform);
+            decor[i].transform.localPosition = Decor.All[i].At;
+            decor[i].transform.localRotation = Quaternion.Euler(0f, Decor.All[i].Turn, 0f);
+
+            if (Decor.All[i].Spins)
+                Spin.Add(decor[i], Vector3.up * 25f);
+        }
     }
 
     // The first time, somebody says what it is about.
@@ -119,6 +166,7 @@ public class Hideout : MonoBehaviour
 
     public void StartJob()
     {
+        party.Stop();
         panels.Close();
         Show(false);
 
@@ -144,6 +192,7 @@ public class Hideout : MonoBehaviour
         jobTitle.text = "JOB " + (index + 1) + ": " + job.Name.ToUpperInvariant();
         jobNote.text = JobCatalog.Title(job.Type) + "  -  " + JobCatalog.Goal(job.Type);
         drinkNote.text = Arsenal.Current.Name + (Drinks.Current == Drinks.None ? "" : " and one " + Drinks.All[Drinks.Current].Name);
+        ShowDecor();
         newBlueprint.SetActive(Blueprints.IsOneWaiting);
         GameUiManager.Instance.ShowSavedCurrency();
     }

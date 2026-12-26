@@ -2,10 +2,10 @@ using System.Collections;
 using TMPro;
 using UnityEngine;
 
-/// <summary>The three screens over the bar: the job board, the gun cabinet and the drinks.</summary>
+/// <summary>The screens over the bar: the job board, the gun cabinet, the drinks and the shop.</summary>
 public class BarPanels : MonoBehaviour
 {
-    public enum Kind { Jobs, Guns, Drinks }
+    public enum Kind { Jobs, Guns, Drinks, Shop }
 
     private static readonly Vector2 middle = new Vector2(0.5f, 0.5f), top = new Vector2(0.5f, 1f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f), bottom = new Vector2(0.5f, 0f);
 
@@ -17,6 +17,9 @@ public class BarPanels : MonoBehaviour
     private TextMeshProUGUI title, cash;
     private Kind kind;
     private int page;
+    private bool sellsSkins;
+
+    public bool IsOpen { get { return canvas.gameObject.activeSelf; } }
 
     public static BarPanels Create(Hideout hideout)
     {
@@ -48,7 +51,7 @@ public class BarPanels : MonoBehaviour
     public void Open(Kind which)
     {
         kind = which;
-        page = GameManager.Instance.JobIndex / JobCatalog.JobsPerChapter;
+        page = which == Kind.Jobs ? GameManager.Instance.JobIndex / JobCatalog.JobsPerChapter : which == Kind.Guns ? DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0) / gunsPerPage : 0;
         canvas.gameObject.SetActive(true);
         Fill();
     }
@@ -68,6 +71,8 @@ public class BarPanels : MonoBehaviour
             FillJobs();
         else if (kind == Kind.Guns)
             FillGuns();
+        else if (kind == Kind.Shop)
+            FillShop();
         else
             FillDrinks();
 
@@ -88,7 +93,7 @@ public class BarPanels : MonoBehaviour
     private void FillJobs()
     {
         title.text = "JOB BOARD";
-        cash.text = "NONNA'S RECIPE: " + StoryCatalog.Pages + " OF " + JobCatalog.Chapters.Length + " PAGES";
+        cash.text = "NONNA'S RECIPE: " + StoryCatalog.Pages + " OF " + StoryCatalog.AllPages + " PAGES";
         JobCatalog.Chapter chapter = JobCatalog.Chapters[page];
         RectTransform head = Row(0, 64f, BarUi.Wood);
         BarUi.Text(head, middle, Vector2.zero, new Vector2(320f, 50f), 26f, BarUi.White, "CHAPTER " + (page + 1) + "\n<size=70%>" + chapter.Name);
@@ -146,18 +151,20 @@ public class BarPanels : MonoBehaviour
         Fill();
     }
 
+    private const int gunsPerPage = 6;
+
     private void FillGuns()
     {
         title.text = "GUN CABINET";
         cash.text = "WORKING ON " + Blueprints.Collecting.Length + " OF " + Blueprints.AtOnce + " BLUEPRINTS";
         int current = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
 
-        for (int i = 0; i < Arsenal.All.Length; ++i)
+        for (int i = page * gunsPerPage; i < Mathf.Min((page + 1) * gunsPerPage, Arsenal.All.Length); ++i)
         {
             int index = i;
             Arsenal.Gun gun = Arsenal.All[i];
             bool owned = Arsenal.Owns(i), found = Blueprints.IsFound(i);
-            RectTransform row = Row(i, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : found ? Paper : BarUi.Grey);
+            RectTransform row = Row(i % gunsPerPage, 84f, i == current ? BarUi.Green : owned ? BarUi.Wood : found ? Paper : BarUi.Grey);
             GunPicture(row, i, new Vector2(60f, 0f));
             Label(row, 26f, 236f, 28f, 21f, BarUi.White, gun.Name, 122f);
             Label(row, -1f, 236f, 32f, 13f, BarUi.White, owned || !found ? gun.Note : Arsenal.Feel(gun) + ", power " + Arsenal.Power(gun) + ". " + gun.Note, 122f);
@@ -175,7 +182,16 @@ public class BarPanels : MonoBehaviour
                 BarUi.Text(row, right, new Vector2(-66f, 0f), new Vector2(110f, 50f), 14f, BarUi.White, "BLUEPRINT NOT FOUND");
         }
 
-        BarUi.Text(content, top, new Vector2(0f, -110f - Arsenal.All.Length * 92f - 6f), new Vector2(470f, 20f), 14f, BarUi.White, "Blueprints turn up in the jobs. The points stay on one that you put away.");
+        int last = (Arsenal.All.Length - 1) / gunsPerPage;
+        BarUi.Text(content, bottom, new Vector2(0f, 128f), new Vector2(200f, 40f), 22f, BarUi.White, "PAGE " + (page + 1) + " OF " + (last + 1));
+
+        if (page > 0)
+            BarUi.Button(content, bottom, new Vector2(-150f, 128f), new Vector2(110f, 60f), BarUi.Red, "<", 30f, () => Turn(-1));
+
+        if (page < last)
+            BarUi.Button(content, bottom, new Vector2(150f, 128f), new Vector2(110f, 60f), BarUi.Red, ">", 30f, () => Turn(1));
+
+        BarUi.Text(content, bottom, new Vector2(0f, 60f), new Vector2(470f, 40f), 15f, BarUi.White, "Blueprints turn up in the jobs. The points stay on one that you put away.");
     }
 
     /// <summary>The gun on a light plate. Only its shadow while the blueprint is not found.</summary>
@@ -221,6 +237,94 @@ public class BarPanels : MonoBehaviour
         Fill();
     }
 
+    private void FillShop()
+    {
+        title.text = "THE SHOP";
+        BarUi.Button(content, top, new Vector2(-122f, -124f), new Vector2(232f, 52f), sellsSkins ? BarUi.Wood : BarUi.Green, "FOR THE BAR", 21f, () => Sell(false));
+        BarUi.Button(content, top, new Vector2(122f, -124f), new Vector2(232f, 52f), sellsSkins ? BarUi.Green : BarUi.Wood, "GUN SKINS", 21f, () => Sell(true));
+
+        if (sellsSkins)
+            FillSkins();
+        else
+            FillDecor();
+    }
+
+    private void Sell(bool skins)
+    {
+        sellsSkins = skins;
+        Fill();
+    }
+
+    private RectTransform ShopRow(int index, float height, Color color)
+    {
+        return BarUi.Box(content, top, new Vector2(0f, -166f - height / 2f - index * (height + 7f)), new Vector2(480f, height), color).rectTransform;
+    }
+
+    private void FillDecor()
+    {
+        for (int i = 0; i < Decor.All.Length; ++i)
+        {
+            int index = i;
+            RectTransform row = ShopRow(i, 60f, Decor.IsShown(i) ? BarUi.Green : BarUi.Wood);
+            Label(row, 0f, 310f, 40f, 22f, BarUi.White, Decor.All[i].Name);
+
+            if (Decor.Owns(i))
+                BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(124f, 46f), Decor.IsShown(i) ? BarUi.Wood : BarUi.Red, Decor.IsShown(i) ? "PUT AWAY" : "PUT UP", 17f, () => MoveDecor(index));
+            else
+                BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(124f, 46f), CanPay(Decor.All[i].Price) ? BarUi.Red : BarUi.Grey, "$" + Decor.All[i].Price, 20f, () => BuyDecor(index));
+        }
+    }
+
+    private void MoveDecor(int item)
+    {
+        Decor.Toggle(item);
+        Fill();
+    }
+
+    private void BuyDecor(int item)
+    {
+        if (Decor.Buy(item))
+            Fill();
+    }
+
+    private void FillSkins()
+    {
+        int gun = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
+
+        for (int i = 0; i < Skins.All.Length; ++i)
+        {
+            int index = i;
+            Skins.Skin skin = Skins.All[i];
+            bool isOn = Skins.Of(gun) == i;
+            RectTransform row = ShopRow(i, 62f, isOn ? BarUi.Green : BarUi.Wood);
+            BarUi.Box(row, left, new Vector2(48f, 0f), new Vector2(66f, 40f), i == 0 ? new Color(0.23f, 0.23f, 0.21f) : (Color)ModelLibrary.ParseColor(skin.Metal));
+            BarUi.Box(row, left, new Vector2(62f, 0f), new Vector2(38f, 40f), i == 0 ? new Color(0.47f, 0.29f, 0.1f) : (Color)ModelLibrary.ParseColor(skin.Grip));
+            Label(row, 0f, 240f, 40f, 22f, BarUi.White, skin.Name, 98f);
+
+            if (isOn)
+                BarUi.Text(row, right, new Vector2(-72f, 0f), new Vector2(120f, 40f), 19f, BarUi.White, "ON IT");
+            else if (Skins.Owns(i))
+                BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(124f, 48f), BarUi.Red, "PUT ON", 19f, () => PutOnSkin(index));
+            else
+                BarUi.Button(row, right, new Vector2(-72f, 0f), new Vector2(124f, 48f), CanPay(skin.Price) ? BarUi.Red : BarUi.Grey, "$" + skin.Price, 20f, () => BuySkin(index));
+        }
+
+        BarUi.Text(content, bottom, new Vector2(0f, 46f), new Vector2(460f, 50f), 16f, BarUi.White, "For the gun in your hand: " + Arsenal.All[gun].Name + ".\nA skin that is yours fits all your guns.");
+    }
+
+    private void PutOnSkin(int skin)
+    {
+        int gun = DataManager.Instance.ReturnPlayerDataIndexOfItems(0, 0);
+        Skins.PutOn(skin, gun);
+        Take(gun);
+    }
+
+    private void BuySkin(int skin)
+    {
+        if (Skins.Buy(skin))
+            PutOnSkin(skin);
+    }
+
     private void FillDrinks()
     {
         title.text = "THE BAR";
@@ -245,7 +349,7 @@ public class BarPanels : MonoBehaviour
                 BarUi.Button(row, right, new Vector2(-66f, 0f), new Vector2(108f, 58f), CanPay(Drinks.PriceOf(i)) ? BarUi.Red : BarUi.Dark, "BUY " + Drinks.PriceOf(i), 20f, () => BuyDrink(index));
         }
 
-        BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.White, "One drink a job. It works until the job is over, won or lost.");
+        BarUi.Text(content, top, new Vector2(0f, -620f), new Vector2(440f, 60f), 17f, BarUi.White, "One drink a job. It works until the job is over, won or lost.\nAnd stop knocking on Nonna's still!");
     }
 
     private void BuyDrink(int index)

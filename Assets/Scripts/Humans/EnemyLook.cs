@@ -10,9 +10,9 @@ public static class EnemyLook
 
     /// <summary>
     /// Hangs a model on a bone. It takes the pose of the prefab, in which everybody stands
-    /// straight, because by now he may be leaning.
+    /// straight, because by now he may be leaning. A new hat takes the old one off.
     /// </summary>
-    public static GameObject Wear(Transform person, string model, string boneName)
+    public static GameObject Wear(Transform person, string model, string boneName, bool isHat = true)
     {
         Transform bone = ModelLibrary.FindDeep(person, boneName);
         Transform straight = Resources.Load<GameObject>("Pieces/Enemy").transform;
@@ -21,7 +21,7 @@ public static class EnemyLook
         if (bone == null || straightBone == null)
             return null;
 
-        if (boneName == Head)
+        if (boneName == Head && isHat)
         {
             foreach (string name in new[] { "Hat_01", "Hat_02", "Hat_03", "Hair" })
             {

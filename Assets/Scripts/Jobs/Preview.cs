@@ -7,6 +7,7 @@ using UnityEngine;
 /// with &amp;dodge=1 it also gets out of the way. &amp;slow=6 lets it think for 0.6 seconds before
 /// every new target, like a person does.
 /// &amp;outfit=6 puts on an outfit, &amp;case=1 puts a suitcase into the job.
+/// &amp;rich=1 fills the purse and the bar, with &amp;skin=4 the gun is painted too.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
 /// Nothing is saved then, so the real progress stays as it is.
 /// </summary>
@@ -41,6 +42,17 @@ public static class Preview
         data.Outfit = Mathf.Clamp(Read("outfit"), 0, Outfits.All.Length - 1);
         data.Outfits[data.Outfit] = 1;
 
+        if (Read("rich") > 0)
+        {
+            data.Currency = 60000;
+
+            for (int i = 0; i < data.Decor.Length; ++i)
+                data.Decor[i] = 2;
+
+            data.GunSkins[data.PlayerGunData[0]] = Mathf.Clamp(Read("skin"), 0, Skins.All.Length - 1);
+            data.Skins[data.GunSkins[data.PlayerGunData[0]]] = 1;
+        }
+
         if (Read("case") > 0)
             data.NextSuitcase = 1;
 
@@ -71,7 +83,7 @@ public static class Preview
 
         foreach (ShootTarget thing in Object.FindObjectsOfType<ShootTarget>())
         {
-            if (!thing.IsBroken && thing.Is != ShootTarget.Kind.Property)
+            if (!thing.IsBroken && thing.Is != ShootTarget.Kind.Property && thing.Is != ShootTarget.Kind.Shield && !(thing.Is == ShootTarget.Kind.Weak && thing.Armour.IsResting))
                 Choose(thing, from, thing.GetComponent<Collider>().bounds.center, Hurry(thing), ref best, ref target);
         }
 
@@ -79,7 +91,7 @@ public static class Preview
         {
             EnemyScript enemy = part.HumanParentScript as EnemyScript;
 
-            if (part.isEnemyHead && enemy != null && enemy.IsHostile && !enemy.IsDead)
+            if (part.isEnemyHead && enemy != null && enemy.IsHostile && !enemy.IsDead && !enemy.IsArmoured)
                 Choose(enemy, from, part.GetComponent<Collider>().bounds.center, enemy.SecondsLeft, ref best, ref target);
         }
 
@@ -98,6 +110,8 @@ public static class Preview
         switch (thing.Is)
         {
             case ShootTarget.Kind.Thrown: return -1f;
+            case ShootTarget.Kind.Weak: return 0.5f;
+            case ShootTarget.Kind.Pigeon: return 25f;
             case ShootTarget.Kind.Crate: return 20f;
             case ShootTarget.Kind.Car: return 30f;
             default: return 2f;
@@ -115,6 +129,9 @@ public static class Preview
         chosen = what;
         target = position;
     }
+
+    /// <summary>&amp;pigeon=1 sends the money pigeon to the first fight.</summary>
+    public static bool WantsPigeon { get { return IsOn && Read("pigeon") > 0; } }
 
     private static int Read(string key)
     {

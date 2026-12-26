@@ -15,6 +15,12 @@ public class PlayerScript : HumanScript
 
     private void LateUpdate()
     {
+        TurnTorso();
+        HoldSecondGun();
+    }
+
+    private void TurnTorso()
+    {
         if (getTorsoRotation)
         {
             torsoToRotate.LookAt(posForTorsoToLook);
@@ -31,6 +37,95 @@ public class PlayerScript : HumanScript
         // His legs point where he runs, and he ducks a little.
         if (turnAside != 0f)
             hips.rotation = transform.rotation * Quaternion.Euler(dodgeLean * Mathf.Abs(turnAside), dodgeTurn * turnAside, 0f) * Quaternion.Inverse(transform.rotation) * hips.rotation;
+    }
+
+    // The second gun of a pair. The animations know nothing about it, so his left arm is lifted here,
+    // and the gun always points where the other one does.
+    private Transform rightGun, leftGun, rightHand, leftHand, leftArm, leftForeArm;
+    private float armUp;
+
+    /// <summary>Puts a second gun in his left hand, or takes it away with null.</summary>
+    public void TakeSecondGun(Transform first, GameObject second)
+    {
+        if (leftGun != null)
+            Destroy(leftGun.gameObject);
+
+        rightGun = first;
+        leftGun = second == null ? null : second.transform;
+
+        if (leftGun == null)
+            return;
+
+        rightHand = first.parent;
+        leftHand = ModelLibrary.FindDeep(transform, "mixamorig:LeftHand");
+        leftArm = ModelLibrary.FindDeep(transform, "mixamorig:LeftArm");
+        leftForeArm = ModelLibrary.FindDeep(transform, "mixamorig:LeftForeArm");
+        leftGun.SetParent(leftHand, false);
+        leftGun.localScale = first.localScale;
+    }
+
+    private void HoldSecondGun()
+    {
+        const float raise = 5f, outwards = -9f; // a second, degrees
+
+        if (leftGun == null || IsDead)
+            return;
+
+        armUp = Mathf.MoveTowards(armUp, GameManager.Instance.IsFighting && !IsDodging ? 1f : 0f, Time.unscaledDeltaTime * raise);
+
+        if (armUp > 0f)
+        {
+            Vector3 way = torsoRotated ? posForTorsoToLook - leftArm.position : transform.forward;
+            way = Quaternion.AngleAxis(outwards, Vector3.up) * way;
+            Point(leftArm, leftForeArm, way);
+            Point(leftForeArm, leftHand, way);
+        }
+
+        leftGun.rotation = rightGun.rotation;
+        Vector3 grip = transform.InverseTransformVector(rightGun.position - rightHand.position);
+        leftGun.position = leftHand.position + transform.TransformVector(new Vector3(-grip.x, grip.y, grip.z));
+    }
+
+    private void Point(Transform bone, Transform next, Vector3 way)
+    {
+        Quaternion turn = Quaternion.FromToRotation(next.position - bone.position, way);
+        bone.rotation = Quaternion.Slerp(Quaternion.identity, turn, armUp) * bone.rotation;
+    }
+
+    // The left gun takes the next man that nothing stands in front of, or else the same one.
+    private Vector3 SecondTarget(Vector3 from, Vector3 first, Collider aimed)
+    {
+        const float widest = 40f, farthest = 17f, chest = 1.5f; // degrees, metres
+        HumanBodyPartScript part = aimed == null ? null : aimed.GetComponent<HumanBodyPartScript>();
+        Vector3 best = first;
+        float bestAngle = widest;
+
+        // A bullseye or a grenade needs both.
+        if (part == null)
+            return first;
+
+        foreach (EnemyScript enemy in FindObjectsOfType<EnemyScript>())
+        {
+            Vector3 at = enemy.transform.position + Vector3.up * chest;
+            float angle = Vector3.Angle(first - from, at - from);
+            RaycastHit hit;
+
+            if (enemy == part.HumanParentScript || !enemy.IsHostile || enemy.IsDead || enemy.IsArmoured || enemy.HasShield || angle >= bestAngle || Vector3.Distance(from, at) > farthest)
+                continue;
+
+            if (!Physics.SphereCast(from, 0.2f, at - from, out hit, farthest + 3f, -1, QueryTriggerInteraction.Ignore))
+                continue;
+
+            HumanBodyPartScript inTheWay = hit.collider.GetComponent<HumanBodyPartScript>();
+
+            if (inTheWay == null || inTheWay.HumanParentScript != enemy)
+                continue;
+
+            bestAngle = angle;
+            best = hit.point;
+        }
+
+        return best;
     }
 
     private const float dodgeSafe = 1f;         // seconds that nothing hits him, at least
@@ -205,12 +300,19 @@ public class PlayerScript : HumanScript
         return false;
     }
 
-    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target)
+    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isGolden, bool isLeft)
     {
+        // Not quite at the same time.
+        if (isLeft)
+            yield return new WaitForSecondsRealtime(0.07f);
+
         for (int shot = 0; shot < gun.Burst && !IsDead; ++shot)
         {
             SoundManager.Instance.PlaySound(SoundManager.SoundType.PistolSound);
             Vector3 muzzle = bulletSpawnTransfrom.position + bulletSpawnOffset;
+
+            if (isLeft && leftGun != null)
+                muzzle += leftGun.position - rightGun.position;
 
             for (int pellet = 0; pellet < gun.Pellets; ++pellet)
             {
@@ -218,7 +320,7 @@ public class PlayerScript : HumanScript
                 Vector2 off = shot + pellet == 0 ? Vector2.zero : Random.insideUnitCircle * gun.Spread;
                 Vector3 direction = Quaternion.LookRotation(target - muzzle) * Quaternion.Euler(off.y, off.x, 0f) * Vector3.forward;
                 BulletScript bullet = Instantiate(bulletPrefabObj, muzzle, Quaternion.identity).GetComponent<BulletScript>();
-                bullet.Load(gun);
+                bullet.Load(gun, isGolden);
                 bullet.OnMoveBullet(muzzle + direction * Vector3.Distance(target, muzzle), pellet == 0);
             }
 
@@ -226,12 +328,15 @@ public class PlayerScript : HumanScript
         }
     }
 
-    public void ShootAtTarget(Vector3 posTarget)
+    public void ShootAtTarget(Vector3 posTarget, Collider aimed, bool isGolden)
     {
         posForTorsoToLook = posTarget;
         getTorsoRotation = true;
 
-        StartCoroutine(Fire(Arsenal.Current, posTarget));
+        StartCoroutine(Fire(Arsenal.Current, posTarget, isGolden, false));
+
+        if (Arsenal.Current.Twin)
+            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), isGolden, true));
     }
 
     public override void OnHumanStopFollow()

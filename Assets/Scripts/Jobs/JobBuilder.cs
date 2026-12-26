@@ -206,6 +206,9 @@ public static class JobBuilder
                 case 'N':
                     room.Enemies.Add(Enemy(step, position, job).Toughen(2, true).Mark());
                     break;
+                case 'W':
+                    room.Enemies.Add(Enemy(step, position, job).GiveShield());
+                    break;
                 case 'M':
                     room.Enemies.Add(Enemy(step, position, job).Mark());
                     break;
