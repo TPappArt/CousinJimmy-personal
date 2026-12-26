@@ -146,11 +146,27 @@ public class HumanItemsManagementHolder : MonoBehaviour
         piece.sharedMaterials = painted;
     }
 
-    /// <summary>For a photograph.</summary>
-    public void DropGuns()
+    /// <summary>A second Jimmy for the photographs, with nothing special on and no gun.</summary>
+    public HumanItemsManagementHolder Copy(Transform parent)
     {
-        foreach (GameObject model in allGunModels)
+        Wardrobe.Piece[] plain = new Wardrobe.Piece[Wardrobe.Parts];
+
+        for (int i = 0; i < plain.Length; ++i)
+            plain[i] = Wardrobe.Plain((Wardrobe.Part)i);
+
+        // At once, or the copy would never get rid of them.
+        foreach (GameObject extra in extras)
+            DestroyImmediate(extra);
+
+        extras.Clear();
+        ShowPieces(plain);
+        HumanItemsManagementHolder copy = Instantiate(gameObject, parent).GetComponent<HumanItemsManagementHolder>();
+        ShowOutfit(Outfits.Current);
+
+        foreach (GameObject model in copy.allGunModels)
             model.SetActive(false);
+
+        return copy;
     }
 
     /// <summary>For one job on a roof. His own gun stays in the bar.</summary>

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,7 @@ public class JobHud : MonoBehaviour
     private GameObject goalPlate, stashPlate;
     private float bossWidth;
     private Coroutine goalTimer;
+    private readonly List<GameObject> gains = new List<GameObject>();
     private RectTransform dodge;
     private readonly Image[] waves = new Image[2];
     private Image dodgeRim, dodgeFace;
@@ -158,6 +160,7 @@ public class JobHud : MonoBehaviour
         const float lasts = 1.1f, rises = 90f, popsFor = 0.12f; // seconds, units
         Image plate = BarUi.Box(canvas, middle, Vector2.zero, new Vector2(34f + what.Length * 17f, 44f), BarUi.Dark);
         plate.transform.SetAsFirstSibling();
+        gains.Add(plate.gameObject);
         CanvasGroup group = plate.gameObject.AddComponent<CanvasGroup>();
         BarUi.Text(plate.transform, middle, Vector2.zero, new Vector2(200f, 44f), 32f, BarUi.White, what);
         float edge = plate.rectTransform.sizeDelta.x * 0.5f * canvas.localScale.x;
@@ -206,6 +209,13 @@ public class JobHud : MonoBehaviour
     public void Finish(int stars)
     {
         StopAllCoroutines();
+
+        foreach (GameObject gain in gains)
+            Destroy(gain);
+
+        foreach (ShotClock clock in GetComponentsInChildren<ShotClock>())
+            Destroy(clock.gameObject);
+
         goalPlate.SetActive(false);
         stashPlate.SetActive(false);
         dodge.gameObject.SetActive(false);

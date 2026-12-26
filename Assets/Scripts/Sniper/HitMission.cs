@@ -42,7 +42,7 @@ public class HitMission : SniperMission
         SniperActor person = place.Person(isEnemy, SniperPlace.At(way.Trim().Split(' '), 0), look);
 
         if (isEnemy)
-            ((EnemyScript)person.Human).Toughen(isEnemy && look == contract.Look ? 3 : 1);
+            ((EnemyScript)person.Human).Toughen(1);
 
         return person;
     }

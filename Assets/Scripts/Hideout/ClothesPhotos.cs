@@ -13,10 +13,10 @@ public class ClothesPhotos : MonoBehaviour
     // Where to look for a part, seen from the head, and half of the height of the picture.
     private static readonly Vector2[] frames =
     {
-        new Vector2(0.42f, 0.62f), new Vector2(0.2f, 0.42f), new Vector2(0.06f, 0.44f), new Vector2(-0.62f, 0.78f), new Vector2(-1.62f, 0.82f), new Vector2(-2.28f, 0.42f)
+        new Vector2(0.7f, 0.68f), new Vector2(0.45f, 0.46f), new Vector2(0.18f, 0.56f), new Vector2(-0.42f, 0.6f), new Vector2(-1.12f, 0.62f), new Vector2(-1.5f, 0.36f)
     };
 
-    private static readonly Vector2 wholeMan = new Vector2(-0.95f, 1.66f);
+    private static readonly Vector2 wholeMan = new Vector2(-0.25f, 1.5f);
 
     private class Order
     {
@@ -44,15 +44,14 @@ public class ClothesPhotos : MonoBehaviour
         // Asleep until everything is off him that would play along.
         GameObject cloakroom = new GameObject("Cloakroom");
         cloakroom.SetActive(false);
-        GameObject jimmy = Instantiate(GameManager.Instance.RequestPlayerScript().gameObject, cloakroom.transform);
+        model = GameManager.Instance.RequestPlayerScript().GetComponent<HumanItemsManagementHolder>().Copy(cloakroom.transform);
+        GameObject jimmy = model.gameObject;
         DestroyImmediate(jimmy.GetComponent<PlayerScript>());
 
         foreach (Collider part in jimmy.GetComponentsInChildren<Collider>(true))
             part.enabled = false;
 
-        model = jimmy.GetComponent<HumanItemsManagementHolder>();
         model.enabled = false;
-        model.DropGuns();
         jimmy.transform.SetParent(transform, false);
         jimmy.transform.localPosition = Vector3.zero;
         jimmy.transform.localRotation = Quaternion.identity;

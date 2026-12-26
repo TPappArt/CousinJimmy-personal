@@ -12,13 +12,16 @@ public class BreakableItemScript : MonoBehaviour
 
     public bool IsBroken { get; private set; }
 
-    public void OnBreak()
+    /// <summary>Only what Jimmy breaks counts.</summary>
+    public void OnBreak(bool byJimmy)
     {
         if (IsBroken)
             return;
 
         IsBroken = true;
-        GameManager.Instance.Reward(transform.position + Vector3.up, points, cash);
+
+        if (byJimmy)
+            GameManager.Instance.Reward(transform.position + Vector3.up, points, cash);
 
         wallTrigger.enabled = false;
         notBrokenCube.SetActive(false);

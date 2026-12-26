@@ -8,9 +8,9 @@ using UnityEngine;
 /// </summary>
 public class RescueMission : SniperMission
 {
-    private const float runs = 5.2f, chases = 2.2f, comes = 6.5f; // metres a second
+    private const float runs = 5.2f, chases = 1.4f, comes = 6.5f; // metres a second
     private const float catches = 1.3f, headroom = 3.75f, edge = 12.8f, besideCrates = 1.7f;
-    private const float nextOne = 2.4f; // seconds that everybody waits longer than the one before him
+    private const float nextOne = 3.2f; // seconds that everybody waits longer than the one before him
 
     private class Guard
     {
@@ -143,6 +143,9 @@ public class RescueMission : SniperMission
 
     private void Update()
     {
+        if (IsOver || GameManager.GameOver)
+            StopClocks();
+
         if (!rifle.IsReady || IsOver || GameManager.GameOver)
             return;
 
@@ -193,6 +196,17 @@ public class RescueMission : SniperMission
         else if (stage == 0 || isHiding)
         {
             GoOn();
+        }
+    }
+
+    private void StopClocks()
+    {
+        foreach (Guard guard in guards)
+        {
+            if (guard.Clock != null)
+                Destroy(guard.Clock.gameObject);
+
+            guard.Clock = null;
         }
     }
 

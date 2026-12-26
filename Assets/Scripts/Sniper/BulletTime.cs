@@ -133,7 +133,7 @@ public static class BulletTime
         {
             age += Time.unscaledDeltaTime;
             float grown = age / lasts;
-            transform.localScale = new Vector3(0.3f + grown * 1.1f, 0.3f + grown * 1.1f, 1f - grown);
+            transform.localScale = new Vector3(0.3f + grown * 0.6f, 0.3f + grown * 0.6f, 1f - grown);
 
             if (grown >= 1f)
                 Destroy(gameObject);

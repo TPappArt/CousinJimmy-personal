@@ -358,7 +358,7 @@ def sniper_bullet():
 
 
 def air_ring():
-    return [ring(.4, .012, '#FFFFFF', sides=28, around=4, glow=True).turn(rx=90)]
+    return [ring(.4, .006, '#FFFFFF', sides=28, around=4, glow=True).turn(rx=90)]
 
 
 def gun_sniper():

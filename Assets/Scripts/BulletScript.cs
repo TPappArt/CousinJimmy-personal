@@ -178,7 +178,7 @@ public class BulletScript : MonoBehaviour
                 if (!IsEnemyBullet)
                     CountHit();
 
-                hit.transform.GetComponent<BreakableItemScript>().OnBreak();
+                hit.transform.GetComponent<BreakableItemScript>().OnBreak(!IsEnemyBullet);
                 return true;
             case "Human":
                 return HitHuman(part);

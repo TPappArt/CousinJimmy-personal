@@ -86,6 +86,7 @@ public abstract class SniperMission : MonoBehaviour
         jimmy.rotation = Quaternion.identity;
         jimmy.GetComponent<HumanItemsManagementHolder>().HoldSniper();
         Transform eye = rifle.View.transform;
+        Hud.ShowStash(0, 0);
         Hud.ShowGoal(contract.Name);
 
         for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / looks)

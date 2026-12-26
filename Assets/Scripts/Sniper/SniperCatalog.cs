@@ -13,7 +13,7 @@ public static class SniperCatalog
         public int After;       // so many jobs are done when it turns up
         public string Place;    // see SniperPlace
         public int Wind;        // dots in the scope that it carries a bullet, at most
-        public float Patience = 8f;     // seconds until a guard shoots
+        public float Patience = 10f;     // seconds until a guard shoots
         public StoryCatalog.Card Card;
         public string Things = "";      // what stands around, see SniperPlace
 
@@ -43,7 +43,7 @@ public static class SniperCatalog
     {
         new Contract
         {
-            Name = "Cousin Vito", After = 4, Place = "cinema", Patience = 9f, Friend = "hat_party", Whom = "Vito",
+            Name = "Cousin Vito", After = 4, Place = "cinema", Patience = 10.5f, Friend = "hat_party", Whom = "Vito",
             Card = new StoryCatalog.Card(StoryCatalog.Nonna, "They tied Cousin Vito to a post! At his own birthday! Go on the roof. Shoot the rope, then everybody who goes near him."),
             Stages = new[] { "-7 16 : S -3 18; S -10 10", "-3 11 : S 6 15; S -9 17", "4 6 : S 9 13; S -6 15; T 10 20 4", "10 2 :" }
         },
@@ -57,7 +57,7 @@ public static class SniperCatalog
         },
         new Contract
         {
-            Name = "Uncle Gino swims badly", After = 15, Place = "docks", Patience = 8.5f, Friend = "hat_bowler", Whom = "Uncle Gino",
+            Name = "Uncle Gino swims badly", After = 15, Place = "docks", Patience = 10.5f, Friend = "hat_bowler", Whom = "Uncle Gino",
             Card = new StoryCatalog.Card(StoryCatalog.Tony, "They want to throw Uncle Gino into the harbour! He can't swim, cousin, he can only bowl. There is powder lying around, by the way."),
             Things = "K 6.5 14; K -8 7.5; C 0 14",
             Stages = new[] { "7 18 : S 3 17; S 10 13", "3 12 : S -7 15; S -9.2 8.5; S 7.6 13", "-3 8 : R -12 18; S 8 15", "-7 3 : T -11 20 4; R 12 12; S 4 16", "-11 1 :" }
@@ -73,7 +73,7 @@ public static class SniperCatalog
         },
         new Contract
         {
-            Name = "The conductor", After = 26, Place = "rails", Wind = 1, Patience = 8f, Friend = "hat_steel", Whom = "the conductor",
+            Name = "The conductor", After = 26, Place = "rails", Wind = 1, Patience = 10.5f, Friend = "hat_steel", Whom = "the conductor",
             Card = new StoryCatalog.Card(StoryCatalog.Jimmy, "The conductor let me ride without a ticket. Now they have him. It is windy up here: the arrow says how many dots the bullet drifts."),
             Things = "K 9 11.5; C 2 16; K -5.5 13",
             Stages = new[] { "-8 17 : S -4 18; S -11 12", "-4 11 : S 8.2 12.5; V 5 17", "2 9 : R 12 16; R -12 14; S 9 18", "7 5 : V -6.5 12.5; T -10 20 4; R 13 14", "11 1 :" }
@@ -88,7 +88,7 @@ public static class SniperCatalog
         },
         new Contract
         {
-            Name = "The tightrope walker", After = 37, Place = "fair", Wind = 1, Patience = 7.5f, Friend = "headband", Whom = "the girl",
+            Name = "The tightrope walker", After = 37, Place = "fair", Wind = 1, Patience = 10f, Friend = "headband", Whom = "the girl",
             Card = new StoryCatalog.Card(StoryCatalog.Nonna, "The girl on the tightrope saw who bought the dessert. They have her! Some of them wear iron now. Aim for the head, like I taught you."),
             Things = "K -9 15.5; C 4 13; K 6 17",
             Stages = new[] { "0 18 : V -4 17; S 5 18; S 9 12", "5 12 : R -12 9; V -8 16", "0 8 : S 10 15; T -10 20 4; R 12 6", "-6 6 : V 7 16; R 12 17; S 3 18", "-11 2 :" }
@@ -104,7 +104,7 @@ public static class SniperCatalog
         },
         new Contract
         {
-            Name = "Nobody ties up Nonna", After = 48, Place = "hangar", Wind = 2, Patience = 7.5f, Friend = "", Whom = "Nonna",
+            Name = "Nobody ties up Nonna", After = 48, Place = "hangar", Wind = 2, Patience = 10f, Friend = "", Whom = "Nonna",
             Card = new StoryCatalog.Card(StoryCatalog.Tony, "Cousin!! The Banker's men took NONNA! She is so angry! I'm not afraid for her, I'm afraid for the airfield!"),
             Things = "K 8 15; C -3 14; K -7.5 11",
             Stages = new[] { "6 18 : V 2 18; V 10 15", "2 13 : R -12 16; S -8 12.5; V -6 17", "-4 10 : R 12 8; T 10 20 4; S 9 14", "2 6 : V -9 16; R -12 6; R 12 15", "7 3 : V -5 15; S -11 11; T -10 20 4; S 5 18", "11 1 :" }
