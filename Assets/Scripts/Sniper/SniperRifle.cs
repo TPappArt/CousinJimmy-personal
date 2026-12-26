@@ -347,8 +347,7 @@ public class SniperRifle : MonoBehaviour
     private System.Collections.IEnumerator GoodShotCo(RaycastHit hit)
     {
         IsBusy = true;
-        HumanBodyPartScript part = hit.collider.GetComponent<HumanBodyPartScript>();
-        bool isLong = !hasShown || part != null && part.isEnemyHead || mission.IsLast(hit);
+        bool isLong = !hasShown || mission.IsLast(hit); // the others are shorter
         hasShown = true;
         yield return BulletTime.Play(view, eye, hit, isLong, () => Land(hit), hud);
         IsBusy = false;

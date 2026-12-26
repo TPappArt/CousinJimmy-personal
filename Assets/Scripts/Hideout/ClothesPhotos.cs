@@ -13,7 +13,7 @@ public class ClothesPhotos : MonoBehaviour
     // Where to look for a part, seen from the head, and half of the height of the picture.
     private static readonly Vector2[] frames =
     {
-        new Vector2(0.7f, 0.68f), new Vector2(0.45f, 0.46f), new Vector2(0.18f, 0.56f), new Vector2(-0.42f, 0.6f), new Vector2(-1.12f, 0.62f), new Vector2(-1.5f, 0.36f)
+        new Vector2(0.5f, 0.66f), new Vector2(0.14f, 0.46f), new Vector2(-0.06f, 0.54f), new Vector2(-0.5f, 0.6f), new Vector2(-1.08f, 0.6f), new Vector2(-1.3f, 0.36f)
     };
 
     private static readonly Vector2 wholeMan = new Vector2(-0.25f, 1.5f);
