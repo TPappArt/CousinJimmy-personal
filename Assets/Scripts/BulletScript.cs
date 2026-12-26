@@ -27,13 +27,15 @@ public class BulletScript : MonoBehaviour
     //for Jimmy's bullets
     private int damage = 1;
     private bool pierces;
+    private bool sparesFriends; // aimed at an enemy: it flies past a bystander in between
     private float blast;
     private bool hasHit;
     private readonly HashSet<HumanScript> humansHit = new HashSet<HumanScript>();
 
     /// <summary>Gives the bullet the powers of the gun that fires it. A golden one hurts three times as much.</summary>
-    public void Load(Arsenal.Gun gun, bool isGolden = false)
+    public void Load(Arsenal.Gun gun, bool isGolden, bool isForSomebodyElse)
     {
+        sparesFriends = isForSomebodyElse;
         damage = gun.Damage * (isGolden ? JobStats.GoldenPower : 1);
 
         if (isGolden)
@@ -67,6 +69,9 @@ public class BulletScript : MonoBehaviour
             return true;
 
         if (human is PlayerScript && (!IsEnemyBullet || ((PlayerScript)human).IsSafe))
+            return true;
+
+        if (sparesFriends && human is FriendlyScript)
             return true;
 
         // Somebody who is down already: push him and fly on.

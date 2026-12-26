@@ -300,7 +300,7 @@ public class PlayerScript : HumanScript
         return false;
     }
 
-    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isGolden, bool isLeft)
+    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isGolden, bool isLeft, bool isForFriend)
     {
         // Not quite at the same time.
         if (isLeft)
@@ -320,7 +320,7 @@ public class PlayerScript : HumanScript
                 Vector2 off = shot + pellet == 0 ? Vector2.zero : Random.insideUnitCircle * gun.Spread;
                 Vector3 direction = Quaternion.LookRotation(target - muzzle) * Quaternion.Euler(off.y, off.x, 0f) * Vector3.forward;
                 BulletScript bullet = Instantiate(bulletPrefabObj, muzzle, Quaternion.identity).GetComponent<BulletScript>();
-                bullet.Load(gun, isGolden);
+                bullet.Load(gun, isGolden, !isForFriend && pellet == 0);
                 bullet.OnMoveBullet(muzzle + direction * Vector3.Distance(target, muzzle), pellet == 0);
             }
 
@@ -333,10 +333,12 @@ public class PlayerScript : HumanScript
         posForTorsoToLook = posTarget;
         getTorsoRotation = true;
 
-        StartCoroutine(Fire(Arsenal.Current, posTarget, isGolden, false));
+        HumanBodyPartScript part = aimed.GetComponent<HumanBodyPartScript>();
+        bool isForFriend = part != null && part.HumanParentScript is FriendlyScript;
+        StartCoroutine(Fire(Arsenal.Current, posTarget, isGolden, false, isForFriend));
 
         if (Arsenal.Current.Twin)
-            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), isGolden, true));
+            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), isGolden, true, isForFriend));
     }
 
     public override void OnHumanStopFollow()

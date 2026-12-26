@@ -65,7 +65,7 @@ public class GameManager : MonoBehaviour
     private int dodges;
     private bool hasWarned;
     private Image[] streakDots;
-    private bool knowsGold;
+    private bool knowsGold, wasOnFriend;
     private int fights, pigeonAt; // the pigeon comes to this fight, 0: not today
 
     /// <summary>Which job of JobCatalog is up.</summary>
@@ -216,6 +216,14 @@ public class GameManager : MonoBehaviour
         }
         else if (FindTarget(ray))
         {
+            // Slipping onto a bystander does not cost him his life at once.
+            HumanBodyPartScript part = shootHit.collider.GetComponent<HumanBodyPartScript>();
+            bool isFriend = part != null && part.HumanParentScript is FriendlyScript;
+
+            if (isFriend && !wasOnFriend)
+                loadValueArrow = 0f;
+
+            wasOnFriend = isFriend;
             loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
 
             if (loadValueArrow >= 1f)

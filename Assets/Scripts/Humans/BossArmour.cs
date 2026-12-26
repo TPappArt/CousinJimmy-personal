@@ -7,9 +7,9 @@ using UnityEngine;
 /// </summary>
 public class BossArmour : MonoBehaviour
 {
-    private const float swingWide = 1.3f, swingHigh = 0.75f, middleHeight = 2.1f, inFront = 1.1f; // metres
+    private const float swingWide = 1.05f, swingHigh = 0.75f, middleHeight = 2.1f, inFront = 1.1f; // metres
     private const float speed = 1.05f;      // radians a second
-    private const float size = 1.7f, forThumbs = 1.35f;
+    private const float size = 1.05f, forThumbs = 1.5f;
     private const float rest = 1f;          // seconds without a bullseye after a hit
     private const float holdTime = 0.35f;   // it waits for the bullet that is on its way
 
@@ -110,7 +110,13 @@ public class BossArmour : MonoBehaviour
         Vector3 middle = transform.position + Vector3.up * middleHeight;
         Vector3 towards = view.position - middle;
         towards.y = 0f;
-        spot.transform.position = middle + aside + towards.normalized * inFront;
+        Vector3 at = middle + aside + towards.normalized * inFront;
+
+        // Never off the screen.
+        Camera eye = CameraManager.Instance.MainCamera;
+        Vector3 onScreen = eye.WorldToViewportPoint(at);
+        onScreen.x = Mathf.Clamp(onScreen.x, 0.14f, 0.86f);
+        spot.transform.position = eye.ViewportToWorldPoint(onScreen);
         spot.transform.rotation = view.rotation;
         spot.transform.localScale = IsResting ? Vector3.zero : Vector3.one * size * (1f + Mathf.Sin(Time.unscaledTime * 9f) * 0.08f);
         spot.GetComponent<Collider>().enabled = !IsResting;

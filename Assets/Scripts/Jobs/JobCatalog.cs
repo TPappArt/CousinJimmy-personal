@@ -87,7 +87,7 @@ public static class JobCatalog
         new Job { Name = "Road closed", Muscle = "112", Original = 5 },
         new Job { Name = "Pillar talk", Muscle = "121", Original = 6 },
         new Job { Name = "Rush hour", Muscle = "1123", Original = 7 },
-        new Job { Name = "Last orders", Muscle = "122", Original = 8 },
+        new Job { Name = "Last orders", Muscle = "121", Original = 8 },
         new Job { Name = "The Bruno Twins", Muscle = "12", Type = JobType.Boss, Rooms = new[] {
             "@opera E -3 8; F -4.4 9; E 3 9; L 3 9.2",
             "@hall E -3.4 9; E 0.6 10.4; H 0.2 10.2; R 3.4 9",
@@ -144,7 +144,7 @@ public static class JobCatalog
             "@street V4 4.8 11.7",
             "A -2.6 9; C -2.6 7.9; A 3.6 8.6; C 3.6 7.5; R -3.6 9.6",
             "A -4 9; C -4 7.9; A 2.4 9.4; C 2.4 8.3; A 4.4 8.8; C 4.6 7.7" } },
-        new Job { Name = "Short fuse", Muscle = "122", Type = JobType.PowderKeg, Patience = 4.5f, Rooms = new[] {
+        new Job { Name = "Short fuse", Muscle = "122", Type = JobType.PowderKeg, Patience = 4.9f, Rooms = new[] {
             "E -4 8.8; E -2.6 8.8; K -3.3 9.6; E 2.6 9.6; E 4 9.6; K 3.3 8.8",
             "@airfield T -3 9.4; E 0.6 10.6; T 3.2 9.4",
             "A -3.2 9; C -3.2 7.9; E 2.4 9; E 3.9 9.8; K 3.4 8.9",
@@ -181,7 +181,7 @@ public static class JobCatalog
             "D -3.8 9.4; S -2.4 8.4; S 2.4 8.4; E 3.8 9.4",
             "T -3.4 9.6; S -2.2 8; S 3 8; T 3.6 9.6",
             "S -3 8; S -4.2 9; E 0.8 10.6; S 3.2 8; R 4.2 9.4" } },
-        new Job { Name = "Power cut", Muscle = "12", Type = JobType.Blackout, Patience = 4f, Rooms = new[] {
+        new Job { Name = "Power cut", Muscle = "12", Type = JobType.Blackout, Patience = 4.5f, Rooms = new[] {
             "A -3 9; C -3 7.9; E 3.4 9; F 4.8 9.4",
             "@mansion E -3 9; O 3 9.6; H -2.8 9",
             "E -4 9; E -2.4 10; K -3.4 9.8; R 3 9; C 3 7.9",
@@ -273,31 +273,31 @@ public static class JobCatalog
             "E 0.8 10.8; F 4.5 8.6; A 2.6 9; C 2.6 7.9; V3 -4.8 11.8",
             "B:10 0 11; A -3.8 9; G -3.8 7.8; A 3.8 9; G 3.8 7.8" } },
 
-        new Job { Name = "Send in the clowns", Muscle = "121", Patience = 5f, Rooms = new[] {
+        new Job { Name = "Send in the clowns", Muscle = "121", Patience = 5.5f, Rooms = new[] {
             "@fair E -3 9; W 3 9.4",
             "@circus E -2.6 10; W 0.4 10.8; E 2.6 10",
             "T -3 9.6; D 3 9.2; L -3 9.4",
             "@fair A -3.4 9; C -3.4 7.9; E 2.8 9.4; R 3.8 10",
             "@circus D -2.4 10.4; O 0.6 11; D 2.6 10.2" } },
-        new Job { Name = "Popcorn", Type = JobType.Hostages, Muscle = "12", Patience = 5f, Rooms = new[] {
+        new Job { Name = "Popcorn", Type = JobType.Hostages, Muscle = "12", Patience = 5.5f, Rooms = new[] {
             "@cinema F -4 9; E -2.6 9.6; W 3 9.2",
             "@museum F -3.2 9; E -1.6 10; E 1.8 9.4",
-            "@fair E -3.4 9.4; F -2 9; T 3.2 9.6; F 4.3 9",
+            "@fair E -3.6 9.4; F -1.6 9; T 2.6 9.8; F 4.4 8.8",
             "@street F -4.2 8.6; E -2.6 9.4; V4 4.8 11.7",
             "@circus F -2.8 10; W 0.4 10.8; F 2.6 9.8; D -1.2 11.4" } },
-        new Job { Name = "Loop the loop", Type = JobType.DriveBy, Muscle = "122", Patience = 4.9f, Rooms = new[] {
+        new Job { Name = "Loop the loop", Type = JobType.DriveBy, Muscle = "122", Patience = 5.4f, Rooms = new[] {
             "@airfield E -3 9; W 1.6 10",
             "@street V4 -4.8 11.7",
             "@airfield T -2.8 9.4; D 2.8 9.6",
             "W -3 9; E -1.6 10.2; A 3.2 9; C 3.2 7.9; R 2.2 10.4",
             "@street O 3.2 9.4; E 1.8 10; V4 -4.8 11.7" } },
-        new Job { Name = "Strike!", Type = JobType.Dodgers, Muscle = "12", Patience = 5f, Rooms = new[] {
+        new Job { Name = "Strike!", Type = JobType.Dodgers, Muscle = "12", Patience = 5.5f, Rooms = new[] {
             "@bowling D -2.8 9.4; D 2.8 9.6",
             "@fair W -3 9; D 3 9.6",
             "@bowling E -3 9; T 0.6 10.6; D 3 9.4",
             "K -3 9.4; E -4 9; E -2 9.8; D3 3 9.6",
             "@bowling D -3 9.4; W 0.4 10.8; D 3 9.4; R -1.6 10" } },
-        new Job { Name = "The Ringmaster", Type = JobType.Boss, Muscle = "12", Patience = 5f, Rooms = new[] {
+        new Job { Name = "The Ringmaster", Type = JobType.Boss, Muscle = "12", Patience = 5.5f, Rooms = new[] {
             "@fair D -3 9; W 3 9.4",
             "@church E -3 9.4; O 0.6 10.8; E 3 9.4",
             "@street E 3 9; V4 -4.8 11.7",
@@ -305,31 +305,31 @@ public static class JobCatalog
             "@cinema D -3 9.4; E 3.2 9; R 0.6 10.6",
             "@circus B:10 0 11; W -2.8 10; W 2.8 10" } },
 
-        new Job { Name = "Night at the museum", Type = JobType.Blackout, Muscle = "12", Patience = 5f, Rooms = new[] {
+        new Job { Name = "Night at the museum", Type = JobType.Blackout, Muscle = "12", Patience = 5.5f, Rooms = new[] {
             "@museum E -3 9; W 1.6 9.8",
             "@church T -3 9.6; E 0.6 10.6; E 3 9.4",
             "@street E -3.2 9; V3 4.8 11.7",
             "@greenhouse W -2.6 9.4; O 0.6 11; D 2.6 9.6",
             "@museum D -2.8 9.4; E 0.4 10.8; R -1.4 10.4" } },
-        new Job { Name = "Weeds", Type = JobType.Stash, Muscle = "122", Patience = 4.9f, Rooms = new[] {
+        new Job { Name = "Weeds", Type = JobType.Stash, Muscle = "122", Patience = 5.4f, Rooms = new[] {
             "@greenhouse S -2.6 8; E -2.8 9.8; S 2.6 8; E 2.8 9.6",
             "@brewery S -2.2 8.4; W 0.6 10.4; S 2.2 8.4",
             "S -3.4 8; T -3 9.8; D 3 9.6; S 3.4 8",
             "@greenhouse S -2.8 8.2; D 0.6 10.6; S 2.8 8.2; R -2.4 9.8",
             "@brewery S -2.2 8; O -1.8 10.6; E 1.8 10.2; S 2.2 8" } },
-        new Job { Name = "Sunday service", Type = JobType.Hostages, Muscle = "12", Patience = 5f, Rooms = new[] {
+        new Job { Name = "Sunday service", Type = JobType.Hostages, Muscle = "12", Patience = 5.5f, Rooms = new[] {
             "@church F -3 9; E -1.8 10; W 2.8 9.6",
             "@park F -4 8.6; D -2.6 9.4; E 3 9; F 4.2 9.4",
             "@church F -3 9.4; T 0.6 10.8; F 2 9.4; E 3.2 10",
             "@street F 4.2 8.6; W 2.8 9.4; V4 -4.8 11.7",
             "@greenhouse F -2.8 9.2; D -1.4 10.4; F 1.6 9.4; W 2.8 10; R 0.4 11.2" } },
-        new Job { Name = "Inside man", Type = JobType.HitList, Muscle = "123", Patience = 4.9f, Rooms = new[] {
+        new Job { Name = "Inside man", Type = JobType.HitList, Muscle = "123", Patience = 5.4f, Rooms = new[] {
             "@bank E -3 9; W 3 9.4",
             "@airfield D -3 9.4; O 0.6 10.8; E 3 9",
             "@street W 3 9.2; V4 -4.8 11.7",
             "@brewery E -2 9.6; T 0.4 10.8; W 2 9.6",
             "@bank N 0.4 11; F -1.6 10; W -3 9.4; E 3 9.2" } },
-        new Job { Name = "The Banker", Type = JobType.Boss, Muscle = "123", Patience = 5f, Rooms = new[] {
+        new Job { Name = "The Banker", Type = JobType.Boss, Muscle = "123", Patience = 5.5f, Rooms = new[] {
             "@cinema W -3 9.2; D 3 9.4",
             "@bowling E -3 9.4; T 0.6 10.8; W 3 9.4",
             "@street W -3.2 9; V4 4.8 11.7",

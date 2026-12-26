@@ -129,8 +129,7 @@ public class EnemyScript : HumanScript
         const int planks = 3; // shots
         Toughen(1);
         GameObject door = ModelLibrary.Prop("shield", transform);
-        door.transform.localPosition = new Vector3(0f, 0.1f, 0.75f);
-        door.transform.localScale = Vector3.one * 1.12f;
+        door.transform.localPosition = new Vector3(0f, 0f, 0.75f);
         shield = ShootTarget.Create(door, Blueprints.ForDodge, ShootTarget.Kind.Shield);
         shield.Strength = planks;
         return this;
@@ -176,7 +175,7 @@ public class EnemyScript : HumanScript
         if (clock == null)
             clock = GameManager.Instance.Hud.AddClock();
 
-        clock.Show(transform.position + Vector3.up * clockHeight * (IsBoss ? 1.33f : 1f), untilShot, IsMarked);
+        clock.Show(transform.position + Vector3.up * clockHeight * (IsBoss ? 1.14f : 1f), untilShot, IsMarked);
     }
 
     private void Throw()
