@@ -104,8 +104,8 @@ public class PlayerScript : HumanScript
         if (armUp <= 0f)
             return;
 
-        Vector3 way = torsoRotated ? posForTorsoToLook - leftArm.position : transform.forward;
-        way = Quaternion.AngleAxis(outwards, Vector3.up) * way.normalized;
+        // The barrels point along -y.
+        Vector3 way = Quaternion.AngleAxis(outwards, Vector3.up) * rightGun.TransformDirection(Vector3.down);
 
         // A pistol at the end of a straight arm, a long gun from the hip.
         bool isLong = Arsenal.Current.Hold == 1;

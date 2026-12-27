@@ -138,7 +138,10 @@ The build is roughly tens of MB, so a "Click to play" cover that loads the ifram
 - **Aiming:** the crosshair sways like breathing (`Breath` and the `sway` numbers in `GameManager.cs`), more with a heavy gun. `&sway=50` halves it. After every shot the gun rests for its `Cooldown`.
 - **Tough enemies:** a number after the letter (`E3`, `A2`) is how many pistol shots he takes. Without one, the job's `Muscle` pattern decides (`"112"`: every third man takes two). `D` is a dodger, `N` a marked man who dodges once, and bosses always dodge. The hats and vests are in `Assets/Scripts/Humans/EnemyLook.cs`.
 - **Guns:** `Assets/Scripts/Guns/Arsenal.cs`. Points for the blueprint, weight, aiming time, burst, pellets, cooldown and the rest are one line each. `Tools/Models/gun_icons.py` draws their pictures for the cabinet.
-- **Twin guns:** `Twin = true` in `Arsenal.cs`. The left arm is moved in `PlayerScript.HoldSecondGun`, and `SecondTarget` looks for the left gun's man.
+- **Twin guns:** `Twin = true` in `Arsenal.cs`. Both fire at the same spot. `PlayerScript.TakeSecondGun` hangs the second one in the left hand as in a mirror, `HoldSecondGun` lifts the arm in a fight.
+- **Headshots:** only when the crosshair is on the middle of a head (`middleOfHead` in `GameManager.cs`), the ring is gold then. One counts as one more bullet (`HumanBodyPartScript`).
+- **Aim help:** `aimHelp`, `looseAim` and `friendAim` in `GameManager.cs`: how near counts, and how fast the ring fills beside an enemy and on a bystander.
+- **Hearts:** Jimmy takes two hits in a job, `FullHearts` in `PlayerScript.cs`.
 - **Shop:** `Assets/Scripts/Hideout/Decor.cs` has the things for the bar (models: `Tools/Models/decor.py`), `Assets/Scripts/Guns/Skins.cs` the paint for the guns. `&rich=1` fills the purse and the bar, `&skin=4` paints the gun.
 - **Wardrobe:** `Assets/Scripts/Guns/Wardrobe.cs` has every single piece, with eyewear, beards and hats for sale (models: `Tools/Models/wear.py`). `OutfitPanel.cs` is the list, and `ClothesPhotos.cs` takes its pictures while it is open, so new pieces need none.
 - **Easter egg:** `Assets/Scripts/Hideout/StillParty.cs`.
