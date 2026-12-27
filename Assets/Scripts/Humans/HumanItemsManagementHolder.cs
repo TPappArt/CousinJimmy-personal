@@ -166,6 +166,11 @@ public class HumanItemsManagementHolder : MonoBehaviour
         foreach (GameObject model in copy.allGunModels)
             model.SetActive(false);
 
+        Transform second = ModelLibrary.FindDeep(copy.transform, PlayerScript.SecondGun);
+
+        if (second != null)
+            second.gameObject.SetActive(false);
+
         return copy;
     }
 

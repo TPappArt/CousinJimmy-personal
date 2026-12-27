@@ -30,14 +30,24 @@ public class BulletScript : MonoBehaviour
     private int damage = 1;
     private bool pierces;
     private bool sparesFriends; // aimed at an enemy: it flies past a bystander in between
+    private bool isForHead;
+    private Pull pull;
     private float blast;
-    private bool hasHit;
     private readonly HashSet<HumanScript> humansHit = new HashSet<HumanScript>();
 
-    /// <summary>Gives the bullet the powers of the gun that fires it.</summary>
-    public void Load(Arsenal.Gun gun, bool isForSomebodyElse)
+    /// <summary>Everything that flies out at one pull of the trigger counts as one shot.</summary>
+    public class Pull
     {
-        sparesFriends = isForSomebodyElse;
+        public HumanScript HeadOf;  // Jimmy aimed right at this one's head
+        public bool IsForFriend, HasHit;
+    }
+
+    /// <summary>Gives the bullet the powers of the gun that fires it. Only the first one can be a headshot.</summary>
+    public void Load(Arsenal.Gun gun, Pull from, bool isFirst, bool isStraight)
+    {
+        pull = from;
+        isForHead = isFirst && from.HeadOf != null;
+        sparesFriends = !from.IsForFriend && isStraight;
         damage = gun.Damage;
         pierces = gun.Pierces;
         blast = gun.Blast;
@@ -45,10 +55,10 @@ public class BulletScript : MonoBehaviour
 
     private void CountHit()
     {
-        if (hasHit || IsEnemyBullet)
+        if (IsEnemyBullet || pull == null || pull.HasHit)
             return;
 
-        hasHit = true;
+        pull.HasHit = true;
         ++JobStats.Hits;
     }
 
@@ -84,7 +94,7 @@ public class BulletScript : MonoBehaviour
 
         CountHit();
         Instantiate(bloodObjPrefab, hit.point, Quaternion.identity);
-        part.OnHumanDeath((hit.point - startPos).normalized, damage);
+        part.OnHumanDeath((hit.point - startPos).normalized, damage, isForHead && human == pull.HeadOf);
         return pierces;
     }
 

@@ -37,7 +37,10 @@ public class GameManager : MonoBehaviour
     private const float dragSpeed = 1.5f;       // how much further than the finger the crosshair goes
     private const float directAimFrom = 0.45f;  // part of the screen height
     private const float aboveFinger = 70f;
-    private const float aimHelp = 0.3f;         // metres
+    private const float aimHelp = 0.22f;        // metres
+    private const float looseAim = 0.55f;       // how fast the ring fills when the crosshair is only near him
+    private const float friendAim = 0.5f;       // and on a bystander
+    private const float middleOfHead = 0.5f;    // part of its radius that counts as a headshot
     private const float ringDrain = 1.5f;       // rings a second
 
     private const float lagPerWeight = 0.06f;   // seconds the crosshair trails behind
@@ -65,13 +68,15 @@ public class GameManager : MonoBehaviour
     private int stashSmashed, stashCount;
     private int dodges;
     private bool hasWarned;
-    private bool wasOnFriend;
+    private bool wasOnFriend, isLoose, isOnHead;
     private int fights, pigeonAt; // the pigeon comes to this fight, 0: not today
 
     /// <summary>Which job of JobCatalog is up.</summary>
     public int JobIndex { get; private set; }
     public JobHud Hud { get; private set; }
     public string FailReason { get; private set; }
+
+    public const string ShotFirst = "They got you first!";
 
     /// <summary>Jimmy has his gun up.</summary>
     public bool IsFighting { get { return canShoot && !GameOver; } }
@@ -110,7 +115,7 @@ public class GameManager : MonoBehaviour
 
         ringColor = aimArrowLoadImage.color;
         JobStats.Reset();
-        FailReason = "They got you first!";
+        FailReason = ShotFirst;
         PickJob(JobCatalog.Next());
         SniperCatalog.Refresh();
 
@@ -145,7 +150,7 @@ public class GameManager : MonoBehaviour
     private void Fire()
     {
         ++JobStats.Shots;
-        playerScript.ShootAtTarget(shootHit.point, shootHit.collider);
+        playerScript.ShootAtTarget(shootHit.point, shootHit.collider, isOnHead);
         Thrown thrown = shootHit.collider.GetComponent<Thrown>();
 
         if (thrown != null)
@@ -206,6 +211,7 @@ public class GameManager : MonoBehaviour
             AimWithMouse();
 
         SwingGun();
+        Color ring = ringColor;
         Ray ray = CameraManager.Instance.MainCamera.ScreenPointToRay(aimArrow.position);
 
         if (playerScript.IsDodging)
@@ -226,7 +232,8 @@ public class GameManager : MonoBehaviour
                 loadValueArrow = 0f;
 
             wasOnFriend = isFriend;
-            loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f);
+            loadValueArrow += Time.unscaledDeltaTime / Arsenal.Current.AimTime * (Drinks.Has(Drinks.Espresso) ? 1.33f : 1f) * (isFriend ? friendAim : isLoose ? looseAim : 1f);
+            ring = isFriend ? BarUi.Red : isOnHead ? BarUi.Gold : ringColor;
 
             if (loadValueArrow >= 1f)
             {
@@ -240,8 +247,8 @@ public class GameManager : MonoBehaviour
             loadValueArrow = Mathf.Max(0f, loadValueArrow - Time.unscaledDeltaTime * ringDrain);
         }
 
-        // While the gun cools down the ring runs empty in grey.
-        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : ringColor;
+        // While the gun cools down the ring runs empty in grey. Gold is a headshot, red a bystander.
+        aimArrowLoadImage.color = coolsFor > 0f ? coolColor : ring;
         aimArrowLoadImage.fillAmount = coolsFor > 0f ? coolsFor / Arsenal.Current.Cooldown : loadValueArrow;
     }
 
@@ -328,10 +335,14 @@ public class GameManager : MonoBehaviour
     // for a bystander, and never for somebody behind a wall.
     private bool FindTarget(Ray ray)
     {
+        isLoose = isOnHead = false;
         bool hitsSomething = Physics.Raycast(ray, out shootHit, Mathf.Infinity, ~ignoreLayerOnFire, QueryTriggerInteraction.Ignore);
 
         if (hitsSomething && IsTarget(shootHit))
+        {
+            isOnHead = IsMiddleOfHead(ray, shootHit.collider);
             return true;
+        }
 
         RaycastHit near;
 
@@ -347,7 +358,21 @@ public class GameManager : MonoBehaviour
             return false;
 
         shootHit = near;
+        isLoose = isEnemy;
         return true;
+    }
+
+    private static bool IsMiddleOfHead(Ray ray, Collider what)
+    {
+        HumanBodyPartScript part = what.GetComponent<HumanBodyPartScript>();
+        EnemyScript enemy = part == null || !part.isEnemyHead ? null : part.HumanParentScript as EnemyScript;
+
+        if (enemy == null || enemy.IsArmoured)
+            return false;
+
+        Vector3 size = what.bounds.extents;
+        float beside = Vector3.Cross(ray.direction, what.bounds.center - ray.origin).magnitude;
+        return beside < Mathf.Min(size.x, size.y, size.z) * middleOfHead;
     }
 
     // Phones aim by dragging a finger, desktops point with the mouse. The browser
@@ -450,6 +475,7 @@ public class GameManager : MonoBehaviour
         CameraManager.Instance.OnStartGameCamera();
         JobBuilder.SetMood(JobIndex, JobCatalog.All[JobIndex].Type == JobType.Blackout);
         Hud = JobHud.Create();
+        Hud.ShowHearts(PlayerScript.FullHearts);
         Hud.ShowGoal(JobCatalog.Goal(JobCatalog.All[JobIndex].Type));
 
         foreach (LevelPhaseScript phase in allLevelPhases)
@@ -609,6 +635,17 @@ public class GameManager : MonoBehaviour
             Hud.ShowGain(where, "+" + points);
         else if (cash > 0)
             Hud.ShowGain(where, "+$" + cash);
+    }
+
+    /// <summary>He lost a heart but stands. Everybody waits a moment to see if he falls.</summary>
+    public void OnPlayerWounded()
+    {
+        Hud.Flash();
+        Hud.ShowGoal("You're hit!\nOne more and it's over.");
+        MMVibrationManager.Haptic(HapticTypes.HeavyImpact, true, false);
+
+        foreach (EnemyScript enemy in FindObjectsOfType<EnemyScript>())
+            enemy.Surprise();
     }
 
     /// <summary>Somebody had to jump out of the way.</summary>

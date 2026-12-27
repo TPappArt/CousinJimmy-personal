@@ -370,7 +370,7 @@ public class SniperRifle : MonoBehaviour
             if (mission.Counts(hit) || IsFriend(hit))
             {
                 GameManager.Instance.RequestPlayerScript().Splash(hit.point);
-                part.OnHumanDeath(way, power);
+                part.OnHumanDeath(way, power, part.isEnemyHead);
             }
             else
             {

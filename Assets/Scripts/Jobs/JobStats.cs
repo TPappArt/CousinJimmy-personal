@@ -13,7 +13,7 @@ public static class JobStats
         FirstTime = false;
     }
 
-    /// <summary>One star for winning, one for aiming well and one for a headshot in every third kill.</summary>
+    /// <summary>One star for winning, one for aiming well and one for a headshot in every fourth kill.</summary>
     public static int Count()
     {
         int stars = 1;
@@ -21,7 +21,7 @@ public static class JobStats
         if (Hits >= Shots * 0.75f)
             ++stars;
 
-        if (Headshots > 0 && Headshots * 3 >= Kills)
+        if (Headshots > 0 && Headshots * 4 >= Kills)
             ++stars;
 
         return stars;

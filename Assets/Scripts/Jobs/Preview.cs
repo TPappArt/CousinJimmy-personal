@@ -5,7 +5,7 @@ using UnityEngine;
 /// Trying out any job in the browser: ?job=12 at the end of the page address opens job 12 with
 /// a full purse, &amp;gun=6 puts a gun in Jimmy's hand and &amp;auto=1 lets the game aim by itself,
 /// with &amp;dodge=1 it also gets out of the way. &amp;slow=6 lets it think for 0.6 seconds before
-/// every new target, like a person does.
+/// every new target, like a person does. It aims at the chest, with &amp;head=1 at the head.
 /// &amp;outfit=6 puts on an outfit, &amp;case=1 puts a suitcase into the job.
 /// &amp;rich=1 fills the purse and the bar, with &amp;skin=4 the gun is painted too.
 /// &amp;bp=3 puts the blueprint of a gun into the job, and works on that of another one.
@@ -20,6 +20,8 @@ public static class Preview
     public static readonly bool IsOn = Read("job") > 0;
     public static readonly bool AutoAims = IsOn && Read("auto") > 0;
     public static readonly bool AutoDodges = IsOn && Read("dodge") > 0;
+
+    private static bool AimsAtHeads { get { return Read("head") > 0; } }
 
     /// <summary>Changes the clocks of the enemies: &amp;pace=80 makes them a fifth shorter.</summary>
     public static float Pace { get { return IsOn && Read("pace") > 0 ? Read("pace") / 100f : 1f; } }
@@ -93,8 +95,12 @@ public static class Preview
         {
             EnemyScript enemy = part.HumanParentScript as EnemyScript;
 
+            // Most people aim at the chest, unless a shield is in front of it.
             if (part.isEnemyHead && enemy != null && enemy.IsHostile && !enemy.IsDead && !enemy.IsArmoured)
-                Choose(enemy, from, part.GetComponent<Collider>().bounds.center, enemy.SecondsLeft, ref best, ref target);
+            {
+                Vector3 middle = part.GetComponent<Collider>().bounds.center;
+                Choose(enemy, from, AimsAtHeads || enemy.HasShield ? middle : Vector3.Lerp(enemy.transform.position, middle, 0.6f), enemy.SecondsLeft, ref best, ref target);
+            }
         }
 
         if (chosen != aimedAt)

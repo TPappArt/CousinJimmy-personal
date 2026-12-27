@@ -22,6 +22,8 @@ public class JobHud : MonoBehaviour
     private Image dodgeRim, dodgeFace;
     private float dodgeTime = 1f, dodgeSince;
     private Image alarm;
+    private RectTransform hearts;
+    private float flash;
 
     public static JobHud Create()
     {
@@ -38,6 +40,9 @@ public class JobHud : MonoBehaviour
         alarm = BarUi.Fill(canvas, Color.clear);
         BuildDodge();
 
+        hearts = BarUi.Box(canvas, new Vector2(0f, 1f), new Vector2(76f, -62f), new Vector2(112f, 56f), BarUi.Dark).rectTransform;
+        hearts.gameObject.SetActive(false);
+
         // Dark plates, because most skies are too pale to read on.
         // Down here it covers no clock, and leaves room for the dodge button.
         goalPlate = BarUi.Box(canvas, new Vector2(0f, 0f), new Vector2(176f, 112f), new Vector2(330f, 84f), BarUi.Dark).gameObject;
@@ -53,6 +58,37 @@ public class JobHud : MonoBehaviour
         bossBar.anchoredPosition = new Vector2(5f, 0f);
         bossName = BarUi.Text(bossBack, middle, new Vector2(0f, 28f), new Vector2(360f, 30f), 22f, BarUi.White, "");
         bossBack.gameObject.SetActive(false);
+    }
+
+    /// <summary>The hits that Jimmy can still take, in the corner. Lost ones stay as grey hearts.</summary>
+    public void ShowHearts(int left)
+    {
+        const float apart = 46f;
+        hearts.gameObject.SetActive(true);
+        BarUi.Clear(hearts);
+
+        for (int i = 0; i < PlayerScript.FullHearts; ++i)
+            AddHeart(new Vector2((i - (PlayerScript.FullHearts - 1) * 0.5f) * apart, 0f), i < left ? new Color(0.93f, 0.2f, 0.24f) : BarUi.Grey);
+    }
+
+    // Two discs and a square that stands on its corner.
+    private void AddHeart(Vector2 at, Color color)
+    {
+        const float size = 20f, up = 5f;
+        float side = size * 0.5f * Mathf.Sqrt(0.5f);
+        BarUi.Disc(hearts, middle, at + new Vector2(-side, up), size, color);
+        BarUi.Disc(hearts, middle, at + new Vector2(side, up), size, color);
+        Image square = BarUi.Fill(hearts, color);
+        square.rectTransform.anchorMin = square.rectTransform.anchorMax = middle;
+        square.rectTransform.sizeDelta = Vector2.one * size;
+        square.rectTransform.anchoredPosition = at + new Vector2(0f, up - side);
+        square.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+    }
+
+    /// <summary>He was hit: all red for a moment.</summary>
+    public void Flash()
+    {
+        flash = 1f;
     }
 
     // Only there while a bullet is in the air, and only once in a job. Within reach of a right
@@ -130,6 +166,11 @@ public class JobHud : MonoBehaviour
 
         // Darker while he can still do something, so that the button is all there is to see.
         alarm.color = isCall ? new Color(0.35f, 0.02f, 0.02f, 0.42f + beat * 0.08f) : new Color(0.9f, 0.1f, 0.1f, isDanger ? 0.16f + beat * 0.06f : 0f);
+
+        flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 1.6f);
+
+        if (flash > 0f)
+            alarm.color = Color.Lerp(alarm.color, new Color(0.85f, 0.05f, 0.08f, 0.6f), flash);
     }
 
     public void ShowGoal(string words)
@@ -216,6 +257,8 @@ public class JobHud : MonoBehaviour
         foreach (ShotClock clock in GetComponentsInChildren<ShotClock>())
             Destroy(clock.gameObject);
 
+        flash = 0f;
+        hearts.gameObject.SetActive(false);
         goalPlate.SetActive(false);
         stashPlate.SetActive(false);
         dodge.gameObject.SetActive(false);

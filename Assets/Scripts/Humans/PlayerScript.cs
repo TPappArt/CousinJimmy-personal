@@ -39,14 +39,17 @@ public class PlayerScript : HumanScript
             hips.rotation = transform.rotation * Quaternion.Euler(dodgeLean * Mathf.Abs(turnAside), dodgeTurn * turnAside, 0f) * Quaternion.Inverse(transform.rotation) * hips.rotation;
     }
 
-    // The second gun of a pair. The animations know nothing about it, so his left arm is lifted here,
-    // and the gun always points where the other one does.
-    private Transform rightGun, leftGun, rightHand, leftHand, leftArm, leftForeArm;
+    // The second gun of a pair. The animations know nothing about it. His left hand holds it as
+    // the right one holds the first, only mirrored, and in a fight his left arm is lifted here.
+    private Transform rightGun, leftGun, leftHand, leftArm, leftForeArm;
+    private readonly List<KeyValuePair<Transform, Transform>> fingers = new List<KeyValuePair<Transform, Transform>>(); // right, left
     private float armUp;
 
     /// <summary>Puts a second gun in his left hand, or takes it away with null.</summary>
     public void TakeSecondGun(Transform first, GameObject second)
     {
+        const string bone = "mixamorig:";
+
         if (leftGun != null)
             Destroy(leftGun.gameObject);
 
@@ -56,76 +59,67 @@ public class PlayerScript : HumanScript
         if (leftGun == null)
             return;
 
-        rightHand = first.parent;
-        leftHand = ModelLibrary.FindDeep(transform, "mixamorig:LeftHand");
-        leftArm = ModelLibrary.FindDeep(transform, "mixamorig:LeftArm");
-        leftForeArm = ModelLibrary.FindDeep(transform, "mixamorig:LeftForeArm");
+        Transform rightHand = ModelLibrary.FindDeep(transform, bone + "RightHand");
+        leftHand = ModelLibrary.FindDeep(transform, bone + "LeftHand");
+        leftArm = ModelLibrary.FindDeep(transform, bone + "LeftArm");
+        leftForeArm = ModelLibrary.FindDeep(transform, bone + "LeftForeArm");
+        fingers.Clear();
+
+        foreach (Transform finger in rightHand.GetComponentsInChildren<Transform>())
+        {
+            Transform other = finger.name.StartsWith(bone + "RightHand") && finger != rightHand ? ModelLibrary.FindDeep(leftHand, finger.name.Replace("Right", "Left")) : null;
+
+            if (other != null)
+                fingers.Add(new KeyValuePair<Transform, Transform>(finger, other));
+        }
+
+        leftGun.name = SecondGun;
         leftGun.SetParent(leftHand, false);
-        leftGun.localScale = first.localScale;
+        Vector3 grip = rightHand.InverseTransformPoint(first.position);
+        leftGun.localPosition = new Vector3(-grip.x, grip.y, grip.z);
+        leftGun.localRotation = Mirror(Quaternion.Inverse(rightHand.rotation) * first.rotation);
+        leftGun.localScale = Vector3.one * (first.lossyScale.x / leftHand.lossyScale.x);
+    }
+
+    public const string SecondGun = "Second gun";
+
+    // The bones of his left side are those of the right side in a mirror, along x.
+    private static Quaternion Mirror(Quaternion turn)
+    {
+        return new Quaternion(turn.x, -turn.y, -turn.z, turn.w);
     }
 
     private void HoldSecondGun()
     {
-        const float raise = 5f, outwards = -9f; // a second, degrees
+        const float raise = 5f, outwards = -4f; // a second, degrees
 
         if (leftGun == null || IsDead)
             return;
 
+        foreach (KeyValuePair<Transform, Transform> finger in fingers)
+            finger.Value.localRotation = Mirror(finger.Key.localRotation);
+
         armUp = Mathf.MoveTowards(armUp, GameManager.Instance.IsFighting && !IsDodging ? 1f : 0f, Time.unscaledDeltaTime * raise);
 
-        if (armUp > 0f)
-        {
-            Vector3 way = torsoRotated ? posForTorsoToLook - leftArm.position : transform.forward;
-            way = Quaternion.AngleAxis(outwards, Vector3.up) * way;
-            Point(leftArm, leftForeArm, way);
-            Point(leftForeArm, leftHand, way);
-        }
+        if (armUp <= 0f)
+            return;
 
-        leftGun.rotation = rightGun.rotation;
-        Vector3 grip = transform.InverseTransformVector(rightGun.position - rightHand.position);
-        leftGun.position = leftHand.position + transform.TransformVector(new Vector3(-grip.x, grip.y, grip.z));
+        Vector3 way = torsoRotated ? posForTorsoToLook - leftArm.position : transform.forward;
+        way = Quaternion.AngleAxis(outwards, Vector3.up) * way.normalized;
+
+        // A pistol at the end of a straight arm, a long gun from the hip.
+        bool isLong = Arsenal.Current.Hold == 1;
+        Point(leftArm, leftForeArm, isLong ? way * 0.5f - transform.up * 0.75f - transform.right * 0.4f : way);
+        Point(leftForeArm, leftHand, way);
+
+        // Both barrels point the same way.
+        leftHand.rotation = Quaternion.Slerp(leftHand.rotation, rightGun.rotation * Quaternion.Inverse(leftGun.localRotation), armUp);
     }
 
     private void Point(Transform bone, Transform next, Vector3 way)
     {
         Quaternion turn = Quaternion.FromToRotation(next.position - bone.position, way);
         bone.rotation = Quaternion.Slerp(Quaternion.identity, turn, armUp) * bone.rotation;
-    }
-
-    // The left gun takes the next man that nothing stands in front of, or else the same one.
-    private Vector3 SecondTarget(Vector3 from, Vector3 first, Collider aimed)
-    {
-        const float widest = 40f, farthest = 17f, chest = 1.5f; // degrees, metres
-        HumanBodyPartScript part = aimed == null ? null : aimed.GetComponent<HumanBodyPartScript>();
-        Vector3 best = first;
-        float bestAngle = widest;
-
-        // A bullseye or a grenade needs both.
-        if (part == null)
-            return first;
-
-        foreach (EnemyScript enemy in FindObjectsOfType<EnemyScript>())
-        {
-            Vector3 at = enemy.transform.position + Vector3.up * chest;
-            float angle = Vector3.Angle(first - from, at - from);
-            RaycastHit hit;
-
-            if (enemy == part.HumanParentScript || !enemy.IsHostile || enemy.IsDead || enemy.IsArmoured || enemy.HasShield || angle >= bestAngle || Vector3.Distance(from, at) > farthest)
-                continue;
-
-            if (!Physics.SphereCast(from, 0.2f, at - from, out hit, farthest + 3f, -1, QueryTriggerInteraction.Ignore))
-                continue;
-
-            HumanBodyPartScript inTheWay = hit.collider.GetComponent<HumanBodyPartScript>();
-
-            if (inTheWay == null || inTheWay.HumanParentScript != enemy)
-                continue;
-
-            bestAngle = angle;
-            best = hit.point;
-        }
-
-        return best;
     }
 
     private const float dodgeSafe = 1f;         // seconds that nothing hits him, at least
@@ -285,22 +279,39 @@ public class PlayerScript : HumanScript
     private float safeUntil = -100f;
     private bool flaskUsed;
 
-    /// <summary>The iron flask takes one bullet, and the rest of that burst.</summary>
+    public const int FullHearts = 2;
+
+    /// <summary>Hits that he can take in one job. The last one is deadly.</summary>
+    public int Hearts { get; private set; } = FullHearts;
+
+    /// <summary>The iron flask takes one bullet, and the rest of that burst. After that it costs a heart.</summary>
     public override bool TakeHit(int damage)
     {
+        const float afterHit = 1.5f; // seconds that nothing else hits him
+
         if (IsSafe)
             return false;
 
-        if (flaskUsed || !Drinks.Has(Drinks.IronFlask))
+        if (!flaskUsed && Drinks.Has(Drinks.IronFlask))
+        {
+            flaskUsed = true;
+            safeUntil = Time.unscaledTime + 1f;
+            GameManager.Instance.Hud.ShowGoal("The flask took it!");
+            return false;
+        }
+
+        --Hearts;
+        GameManager.Instance.Hud.ShowHearts(Hearts);
+
+        if (Hearts <= 0)
             return true;
 
-        flaskUsed = true;
-        safeUntil = Time.unscaledTime + 1f;
-        GameManager.Instance.Hud.ShowGoal("The flask took it!");
+        safeUntil = Time.unscaledTime + afterHit;
+        GameManager.Instance.OnPlayerWounded();
         return false;
     }
 
-    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isLeft, bool isForFriend)
+    private IEnumerator Fire(Arsenal.Gun gun, Vector3 target, bool isLeft, BulletScript.Pull pull)
     {
         // Not quite at the same time.
         if (isLeft)
@@ -320,7 +331,7 @@ public class PlayerScript : HumanScript
                 Vector2 off = shot + pellet == 0 ? Vector2.zero : Random.insideUnitCircle * gun.Spread;
                 Vector3 direction = Quaternion.LookRotation(target - muzzle) * Quaternion.Euler(off.y, off.x, 0f) * Vector3.forward;
                 BulletScript bullet = Instantiate(bulletPrefabObj, muzzle, Quaternion.identity).GetComponent<BulletScript>();
-                bullet.Load(gun, !isForFriend && pellet == 0);
+                bullet.Load(gun, pull, shot + pellet == 0 && !isLeft, pellet == 0);
                 bullet.OnMoveBullet(muzzle + direction * Vector3.Distance(target, muzzle), pellet == 0);
             }
 
@@ -328,17 +339,18 @@ public class PlayerScript : HumanScript
         }
     }
 
-    public void ShootAtTarget(Vector3 posTarget, Collider aimed)
+    public void ShootAtTarget(Vector3 posTarget, Collider aimed, bool isAtHead)
     {
         posForTorsoToLook = posTarget;
         getTorsoRotation = true;
 
         HumanBodyPartScript part = aimed.GetComponent<HumanBodyPartScript>();
-        bool isForFriend = part != null && part.HumanParentScript is FriendlyScript;
-        StartCoroutine(Fire(Arsenal.Current, posTarget, false, isForFriend));
+        HumanScript human = part == null ? null : part.HumanParentScript;
+        BulletScript.Pull pull = new BulletScript.Pull { IsForFriend = human is FriendlyScript, HeadOf = isAtHead ? human : null };
+        StartCoroutine(Fire(Arsenal.Current, posTarget, false, pull));
 
         if (Arsenal.Current.Twin)
-            StartCoroutine(Fire(Arsenal.Current, SecondTarget(bulletSpawnTransfrom.position, posTarget, aimed), true, isForFriend));
+            StartCoroutine(Fire(Arsenal.Current, posTarget, true, pull));
     }
 
     /// <summary>Red paint, for a hit without one of his usual bullets.</summary>

@@ -10,7 +10,7 @@ using UnityEngine;
 public static class Blueprints
 {
     public const int AtOnce = 2;
-    public const int ForDodge = 15, ForHeadshot = 5, ForKeg = 20, ForCrate = 15, ForThrown = 10;
+    public const int ForDodge = 15, ForHeadshot = 10, ForKeg = 20, ForCrate = 15, ForThrown = 10;
 
     /// <summary>What happened in this job, for the page after it.</summary>
     public static int Earned { get; private set; }

@@ -19,7 +19,7 @@ public static class Arsenal
         public int Damage = 1;       // of one bullet; the pistol's counts as one shot
         public bool Pierces;         // goes on after the first hit
         public float Blast;          // metres
-        public bool Twin;            // one in each hand: the left one looks for somebody else
+        public bool Twin;            // one in each hand: both fire at the same spot
         public float Patience;       // extra seconds before enemies shoot
     }
 
@@ -51,8 +51,8 @@ public static class Arsenal
         new Gun { Name = "HUNTING RIFLE", Note = "Goes through a whole row. Hits bosses hard.", Points = 2200, Model = "gun_rifle", Hold = 1, Weight = 3.8f, Cooldown = 1.1f, AimTime = 0.6f, Damage = 4, Pierces = true },
         new Gun { Name = "GREASE GUN", Note = "Five shots a pull. Hold on tight.", Points = 1800, Model = "gun_grease", Hold = 1, Weight = 3f, Cooldown = 1.0f, AimTime = 0.5f, Burst = 5, Spread = 2.2f },
         new Gun { Name = "PINEAPPLE", Note = "Boom. Then a long breath, then boom.", Points = 3000, Model = "gun_pineapple", Hold = 1, Weight = 4.5f, Cooldown = 1.4f, AimTime = 0.6f, Damage = 4, Blast = 2.4f },
-        new Gun { Name = "TWIN COLTS", Note = "One in each hand. The left one finds its own man.", Points = 1000, Hold = 2, Weight = 1.6f, Cooldown = 0.5f, AimTime = 0.42f, Twin = true },
-        new Gun { Name = "TWIN SAWED-OFFS", Note = "Two wide blasts at once. Everybody, mind everybody!", Points = 2000, Model = "gun_sawed_off", Hold = 1, Weight = 2.9f, Cooldown = 1.2f, AimTime = 0.52f, Pellets = 7, Spread = 7f, Twin = true },
+        new Gun { Name = "TWIN COLTS", Note = "One in each hand. Two bullets a pull.", Points = 1000, Hold = 2, Weight = 1.6f, Cooldown = 0.5f, AimTime = 0.42f, Twin = true },
+        new Gun { Name = "TWIN SAWED-OFFS", Note = "Two wide blasts at once. Mind the bystanders!", Points = 2000, Model = "gun_sawed_off", Hold = 1, Weight = 2.9f, Cooldown = 1.2f, AimTime = 0.52f, Pellets = 7, Spread = 7f, Twin = true },
         new Gun { Name = "TWIN TOMMYS", Note = "Six shots a pull, both hands full.", Points = 3600, Hold = 1, Weight = 3.4f, Cooldown = 1.1f, AimTime = 0.6f, Burst = 3, Spread = 1.4f, Twin = true }
     };
 

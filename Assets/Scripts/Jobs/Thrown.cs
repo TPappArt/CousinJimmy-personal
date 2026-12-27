@@ -92,6 +92,9 @@ public class Thrown : MonoBehaviour
         {
             GameManager.Instance.LoseBy(name == "molotov" ? "That one was on fire!" : "That one went off in your face!");
             player.ReturnHumanBodyPart(8).GetComponent<HumanBodyPartScript>().OnHumanDeath((player.transform.position - to + Vector3.up).normalized);
+
+            if (!player.IsDead)
+                GameManager.Instance.LoseBy(GameManager.ShotFirst);
         }
 
         Destroy(gameObject);
